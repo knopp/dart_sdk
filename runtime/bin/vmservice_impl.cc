@@ -134,6 +134,9 @@ bool VmService::Setup(const char* server_ip,
 
   Dart_Handle result;
 
+  //TODO 临时关闭验证
+   auth_codes_disabled=true;
+
   // Prepare builtin and its dependent libraries for use to resolve URIs.
   // Set up various closures, e.g: printing, timers etc.
   // Set up 'package root' for URI resolution.
