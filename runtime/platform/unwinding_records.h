@@ -155,6 +155,13 @@ struct UNWIND_INFO {
   uint32_t CodeWords : 5;
 };
 
+#if !defined(DART_HOST_OS_WINDOWS)//x64 windows下也存在此此结构体定义 || !defined(HOST_ARCH_ARM64)
+typedef struct _RUNTIME_FUNCTION {
+  ULONG BeginAddress;
+  ULONG UnwindData;
+} RUNTIME_FUNCTION, *PRUNTIME_FUNCTION;
+#endif
+
 /**
  * Base on below doc, unwind record has 18 bits (unsigned) to encode function
  * length, besides 2 LSB which are always 0.

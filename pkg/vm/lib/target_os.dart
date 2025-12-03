@@ -7,6 +7,7 @@ enum TargetOS {
   fuchsia('fuchsia', '/'),
   iOS('ios', '/'),
   linux('linux', '/'),
+  ohos('ohos', '/'),
   macOS('macos', '/'),
   windows('windows', '\\');
 

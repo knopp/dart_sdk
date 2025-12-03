@@ -4,9 +4,10 @@
 
 #include "vm/globals.h"
 #if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) ||            \
-    defined(DART_HOST_OS_MACOS)
+    defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)
 
 #include "vm/virtual_memory.h"
+#include "vm/os_thread.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -15,7 +16,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
 #include <sys/prctl.h>
 #endif
 
@@ -64,6 +65,10 @@ DECLARE_FLAG(bool, write_protect_code);
 #if defined(DART_TARGET_OS_LINUX)
 DECLARE_FLAG(bool, generate_perf_events_symbols);
 DECLARE_FLAG(bool, generate_perf_jitdump);
+#endif
+
+#if defined(DART_HOST_OS_OHOS)
+  static Mutex prctl_lock_;
 #endif
 
 uword VirtualMemory::page_size_ = 0;
@@ -620,7 +625,8 @@ void VirtualMemory::Init() {
   VirtualMemoryCompressedHeap::Init(compressed_heap_->address(),
                                     compressed_heap_->size());
 #endif  // defined(DART_COMPRESSED_POINTERS)
-#if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID)
+
+#if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_OHOS)
   FILE* fp = fopen("/proc/sys/vm/max_map_count", "r");
   if (fp != nullptr) {
     size_t max_map_count = 0;
@@ -727,8 +733,23 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   if (is_executable) {
     hint = reinterpret_cast<void*>(&Dart_Initialize);
   }
+
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    MutexLocker ml(&prctl_lock_);
+    prctl(PRCTL_SET_JITFORT, 0, 0);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
+
   void* address =
       GenericMapAligned(hint, prot, size, alignment, allocated_size, map_flags);
+
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    prctl(PRCTL_SET_JITFORT, 0, 1);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
+
 #if defined(DART_HOST_OS_LINUX)
   // On WSL 1 trying to allocate memory close to the binary by supplying a hint
   // fails with ENOMEM for unclear reason. Some reports suggest that this might
@@ -737,8 +758,21 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   // hint.
   if (address == nullptr && hint != nullptr &&
       Utils::IsWindowsSubsystemForLinux()) {
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    MutexLocker ml(&prctl_lock_);
+    prctl(PRCTL_SET_JITFORT, 0, 0);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
+
     address = GenericMapAligned(nullptr, prot, size, alignment, allocated_size,
                                 map_flags);
+
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    prctl(PRCTL_SET_JITFORT, 0, 1);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
   }
 #endif
   if (address == nullptr) {
@@ -772,7 +806,7 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   }
 #endif  // defined(DART_ENABLE_RX_WORKAROUNDS)
 
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
   // PR_SET_VMA was only added to mainline Linux in 5.17, and some versions of
   // the Android NDK have incorrect headers, so we manually define it if absent.
 #if !defined(PR_SET_VMA)
@@ -891,6 +925,14 @@ void VirtualMemory::Protect(void* address, intptr_t size, Protection mode) {
       prot = PROT_READ | PROT_WRITE | PROT_EXEC;
       break;
   }
+
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    MutexLocker ml(&prctl_lock_);
+    prctl(PRCTL_SET_JITFORT, 0, 0);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
+
   if (mprotect(reinterpret_cast<void*>(page_address),
                end_address - page_address, prot) != 0) {
     int error = errno;
@@ -901,6 +943,13 @@ void VirtualMemory::Protect(void* address, intptr_t size, Protection mode) {
     FATAL("mprotect failed: %d (%s)", error,
           Utils::StrError(error, error_buf, kBufferSize));
   }
+
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    prctl(PRCTL_SET_JITFORT, 0, 1);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
+
   LOG_INFO("mprotect(0x%" Px ", 0x%" Px ", %u) ok\n", page_address,
            end_address - page_address, prot);
 }
@@ -961,4 +1010,4 @@ bool VirtualMemory::DuplicateRX(VirtualMemory* target) {
 }  // namespace dart
 
 #endif  // defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) ||     \
-        // defined(DART_HOST_OS_MACOS)
+        // defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)
