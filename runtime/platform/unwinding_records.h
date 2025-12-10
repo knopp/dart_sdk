@@ -25,7 +25,7 @@ class UnwindingRecordsPlatform : public AllStatic {
 };
 
 #if defined(DART_HOST_OS_WINDOWS) && defined(ARCH_IS_64_BIT) &&                \
-    (!defined(DART_PRECOMPILER) || defined(TESTING))
+    (!defined(DART_PRECOMPILER) || defined(TESTING)) && !defined(DART_TARGET_OS_OHOS)
 #define NEED_WINDOWS_UNWINDING_RECORDS 1
 // Guard for code and definitions that are used when the 64-bit Windows runtime
 // may make calls to the Windows APIs using the unwinding records information.
