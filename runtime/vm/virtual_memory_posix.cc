@@ -8,8 +8,10 @@
 
 #include "vm/virtual_memory.h"
 #include "vm/os_thread.h"
+#include "vm/stub_code.h"
 
 #include <errno.h>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
@@ -1005,7 +1007,44 @@ bool VirtualMemory::DuplicateRX(VirtualMemory* target) {
   ASSERT_EQUAL(max_protection & read_execute, read_execute);
   return true;
 }
-#endif  // defined(DART_HOST_OS_MACOS)
+#elif defined(DART_HOST_OS_OHOS)
+bool VirtualMemory::DuplicateRX(VirtualMemory* target) {
+  const intptr_t aligned_size = Utils::RoundUp(size(), PageSize());
+  ASSERT_LESS_OR_EQUAL(aligned_size, target->size());
+
+  const Code& trampoline_code = StubCode::FfiCallbackTrampoline();
+  const uword code_start = trampoline_code.EntryPoint();
+
+  Dl_info info;
+  int dladdr_result = dladdr(reinterpret_cast<void *>(code_start), &info);
+  if (!dladdr_result) {
+    FATAL("error: cann't find that symbol by dladdr");
+  }
+  int trampoline_code_fd = open(info.dli_fname, O_RDONLY);
+  if (trampoline_code_fd == -1) {
+    FATAL("error:  Open file failed, %s \n ", info.dli_fname);
+  }
+  int offset = code_start - (uintptr_t)(info.dli_fbase);
+  const intptr_t aligned_offset = Utils::RoundDown(offset, PageSize());
+  void* result = mmap(
+    target->address(),
+    aligned_size,
+    PROT_READ | PROT_EXEC,
+    MAP_PRIVATE | MAP_FIXED,
+    trampoline_code_fd,
+    aligned_offset);
+
+  close(trampoline_code_fd);
+
+  int error = errno;
+  if ((result == MAP_FAILED) && (error != ENOMEM)) {
+    const int kBufferSize = 1024;
+    char error_buf[kBufferSize];
+    FATAL("mmap failed: %d (%s)", error, Utils::StrError(error, error_buf, kBufferSize));
+  }
+  return true;
+}
+#endif  // defined(DART_HOST_OS_OHOS)
 
 }  // namespace dart
 
