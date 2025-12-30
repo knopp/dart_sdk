@@ -33,6 +33,9 @@ typedef struct ucontext {
 struct siginfo_t;
 struct mcontext_t;
 struct sigset_t {};
+#elif defined(DART_HOST_OS_OHOS)
+#include <signal.h>    // NOLINT
+#include <ucontext.h>  // NOLINT
 #elif defined(DART_HOST_OS_FUCHSIA)
 #include <signal.h>    // NOLINT
 #include <ucontext.h>  // NOLINT
