@@ -38,7 +38,8 @@ config("libdart_builtin_config") {
 
   if(is_ohos && !is_win){
       libs +=[
-        "hilog_ndk.z"
+        "hilog_ndk.z",
+        "hitrace_ndk.z"
       ]
   }
 }

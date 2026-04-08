@@ -5,116 +5,86 @@
 #include "vm/globals.h"
 #if defined(DART_HOST_OS_OHOS) && defined(SUPPORT_TIMELINE)
 
-#include <errno.h>
-#include <fcntl.h>
 #include <cstdlib>
+#include <hitrace/trace.h>
 
-#include "platform/atomic.h"
-#include "platform/signal_blocker.h"
 #include "vm/isolate.h"
-#include "vm/json_stream.h"
-#include "vm/lockers.h"
-#include "vm/log.h"
-#include "vm/object.h"
-#include "vm/service_event.h"
-#include "vm/thread.h"
 #include "vm/timeline.h"
 
 namespace dart {
 
-DECLARE_FLAG(bool, trace_timeline);
-
-static int OpenTraceFD() {
-  const char* kSystraceDebugPath = "/sys/kernel/debug/tracing/trace_marker";
-  const char* kSystracePath = "/sys/kernel/tracing/trace_marker";
-
-  int fd = TEMP_FAILURE_RETRY(::open(kSystracePath, O_WRONLY));
-  if (fd < 0) {
-    fd = TEMP_FAILURE_RETRY(::open(kSystraceDebugPath, O_WRONLY));
-  }
-
-  if (fd < 0 && FLAG_trace_timeline) {
-    OS::PrintErr("TimelineEventSystraceRecorder: Could not open `%s` or `%s`\n",
-                 kSystraceDebugPath, kSystracePath);
-  }
-  return fd;
-}
+// Maximum length for a HiTrace name.
+static constexpr int32_t kMaxTraceNameLength = 512;
 
 TimelineEventSystraceRecorder::TimelineEventSystraceRecorder()
-    : TimelineEventPlatformRecorder(), systrace_fd_(OpenTraceFD()) {
+    : TimelineEventPlatformRecorder() {
   Timeline::set_recorder_discards_clock_values(true);
 }
 
-TimelineEventSystraceRecorder::~TimelineEventSystraceRecorder() {
-  if (systrace_fd_ >= 0) {
-    close(systrace_fd_);
-  }
-}
+TimelineEventSystraceRecorder::~TimelineEventSystraceRecorder() = default;
 
 intptr_t TimelineEventSystraceRecorder::PrintSystrace(TimelineEvent* event,
                                                       char* buffer,
                                                       intptr_t buffer_size) {
-  ASSERT(buffer != NULL);
-  ASSERT(buffer_size > 0);
-  buffer[0] = '\0';
-  intptr_t length = 0;
-  int64_t pid = OS::ProcessId();
-  switch (event->event_type()) {
-    case TimelineEvent::kBegin: {
-      length = Utils::SNPrint(buffer, buffer_size, "B|%" Pd64 "|%s", pid,
-                              event->label());
-      break;
-    }
-    case TimelineEvent::kEnd: {
-      length = Utils::SNPrint(buffer, buffer_size, "E");
-      break;
-    }
-    case TimelineEvent::kCounter: {
-      if (event->arguments_length() > 0) {
-        // We only report the first counter value.
-        length = Utils::SNPrint(buffer, buffer_size, "C|%" Pd64 "|%s|%s", pid,
-                                event->label(), event->arguments()[0].value);
-      }
-      break;
-    }
-    case TimelineEvent::kAsyncBegin: {
-      length = Utils::SNPrint(buffer, buffer_size, "S|%" Pd64 "|%s|%" Pd64 "",
-                              pid, event->label(), event->Id());
-      break;
-    }
-    case TimelineEvent::kAsyncEnd: {
-      length = Utils::SNPrint(buffer, buffer_size, "F|%" Pd64 "|%s|%" Pd64 "",
-                              pid, event->label(), event->Id());
-      break;
-    }
-    default:
-      // Ignore event types that we cannot serialize to the Systrace format.
-      break;
+  // OHOS uses HiTrace API directly instead of Systrace format.
+  // This method is provided for compatibility with the base class interface
+  // and for testing purposes, but returns an empty string since HiTrace
+  // handles the actual event recording.
+  if (buffer != nullptr && buffer_size > 0) {
+    buffer[0] = '\0';
   }
-  return length;
+  return 0;
 }
 
 void TimelineEventSystraceRecorder::OnEvent(TimelineEvent* event) {
-  if (event == NULL) {
-    return;
-  }
-  if (systrace_fd_ < 0) {
+  if (event == nullptr || event->stream() == nullptr) {
     return;
   }
 
-  // Serialize to the systrace format.
-  const intptr_t kBufferLength = 1024;
-  char buffer[kBufferLength];
-  const intptr_t event_length = PrintSystrace(event, &buffer[0], kBufferLength);
-  if (event_length > 0) {
-    ssize_t result;
-    // Repeatedly attempt the write while we are being interrupted.
-    do {
-      result = write(systrace_fd_, buffer, event_length);
-    } while ((result == -1L) && (errno == EINTR));
+  // Build trace name: stream_name::label
+  char trace_name[kMaxTraceNameLength];
+  Utils::SNPrint(trace_name, sizeof(trace_name), "%s::%s",
+                 event->stream()->name(), event->label());
+
+  // Map TimelineEvent types to HiTrace API calls
+  switch (event->event_type()) {
+    case TimelineEvent::kBegin:
+      OH_HiTrace_StartTrace(trace_name);
+      break;
+
+    case TimelineEvent::kEnd:
+      OH_HiTrace_FinishTrace();
+      break;
+
+    case TimelineEvent::kAsyncBegin:
+    case TimelineEvent::kFlowBegin:
+      OH_HiTrace_StartAsyncTrace(trace_name, event->Id());
+      break;
+
+    case TimelineEvent::kAsyncEnd:
+    case TimelineEvent::kFlowEnd:
+      OH_HiTrace_FinishAsyncTrace(trace_name, event->Id());
+      break;
+
+    case TimelineEvent::kAsyncInstant:
+    case TimelineEvent::kInstant:
+      OH_HiTrace_CountTrace(trace_name, 1);
+      break;
+
+    case TimelineEvent::kCounter:
+      if (event->arguments_length() > 0 && event->arguments()[0].value != nullptr) {
+        // Using std::atoll for performance; returns 0 on parse failure.
+        int64_t counter_value = std::atoll(event->arguments()[0].value);
+        OH_HiTrace_CountTrace(trace_name, counter_value);
+      }
+      break;
+
+    default:
+      // Ignore unsupported event types (kDuration, kNone, kMetadata, kFlowStep, etc.)
+      break;
   }
 }
 
 }  // namespace dart
 
-#endif  // defined(DART_HOST_OS_OHOS) && !defined(PRODUCT)
+#endif  // defined(DART_HOST_OS_OHOS) && defined(SUPPORT_TIMELINE)

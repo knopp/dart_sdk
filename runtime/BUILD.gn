@@ -307,6 +307,7 @@ config("dart_config") {
 
     if (is_ohos) {
       ldflags += ["-lhilog_ndk.z"]
+      ldflags += ["-lhitrace_ndk.z"]
     }
 
     if (is_fuchsia) {
