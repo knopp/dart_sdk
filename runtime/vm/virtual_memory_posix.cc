@@ -43,6 +43,9 @@
 #include "vm/heap/pages.h"
 #include "vm/isolate.h"
 #include "vm/virtual_memory_compressed.h"
+#ifdef DART_HOST_OS_OHOS
+#include "vm/platform_ohos_restrace.h"
+#endif
 
 // #define VIRTUAL_MEMORY_LOGGING 1
 #if defined(VIRTUAL_MEMORY_LOGGING)
@@ -149,6 +152,9 @@ static void* GenericMapAligned(void* hint,
 
   Unmap(base, aligned_base);
   Unmap(aligned_base + size, base + allocated_size);
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE(reinterpret_cast<void*>(aligned_base), size);
+#endif
   return reinterpret_cast<void*>(aligned_base);
 }
 
@@ -851,6 +857,9 @@ void VirtualMemory::Commit(void* address, intptr_t size) {
     FATAL("Failed to commit: %d (%s)", error,
           Utils::StrError(error, error_buf, kBufferSize));
   }
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE(address, size);
+#endif
 }
 
 void VirtualMemory::Decommit(void* address, intptr_t size) {
@@ -866,6 +875,9 @@ void VirtualMemory::Decommit(void* address, intptr_t size) {
     FATAL("Failed to decommit: %d (%s)", error,
           Utils::StrError(error, error_buf, kBufferSize));
   }
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE_FREE_REGION(address, size);
+#endif
 }
 
 VirtualMemory::~VirtualMemory() {
@@ -884,6 +896,9 @@ VirtualMemory::~VirtualMemory() {
       Unmap(executable_alias_.start(), executable_alias_.end());
     }
 #endif  // defined(DART_ENABLE_RX_WORKAROUNDS)
+#if defined(DART_HOST_OS_OHOS)
+    OH_RESTRACE_FREE_REGION(reserved_.pointer(), reserved_.size());
+#endif
   }
 }
 
@@ -896,6 +911,9 @@ bool VirtualMemory::FreeSubSegment(void* address, intptr_t size) {
 #endif  // defined(DART_COMPRESSED_POINTERS)
   const uword start = reinterpret_cast<uword>(address);
   Unmap(start, start + size);
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE_FREE_REGION(address, size);
+#endif
   return true;
 }
 
@@ -973,6 +991,10 @@ void VirtualMemory::DontNeed(void* address, intptr_t size) {
     FATAL("madvise failed: %d (%s)", error,
           Utils::StrError(error, error_buf, kBufferSize));
   }
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE_FREE_REGION(reinterpret_cast<void*>(page_address),
+                          end_address - page_address);
+#endif
 }
 
 #if defined(DART_HOST_OS_MACOS)
