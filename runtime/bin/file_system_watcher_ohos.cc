@@ -18,6 +18,10 @@
 namespace dart {
 namespace bin {
 
+void FileSystemWatcher::InitOnce() {}
+
+void FileSystemWatcher::Cleanup() {}
+
 bool FileSystemWatcher::IsSupported() {
   return true;
 }

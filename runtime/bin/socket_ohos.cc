@@ -44,7 +44,7 @@ static intptr_t Create(const RawAddr& addr) {
 
 static intptr_t Connect(intptr_t fd, const RawAddr& addr) {
   intptr_t result = TEMP_FAILURE_RETRY(
-      connect(fd, &addr.addr, SocketAddress::GetAddrLength(addr)));
+      connect(fd, &addr.addr, addr.size));
   if ((result == 0) || (errno == EINPROGRESS)) {
     return fd;
   }
@@ -66,7 +66,7 @@ intptr_t Socket::CreateUnixDomainConnect(const RawAddr& addr) {
     return fd;
   }
   intptr_t result = TEMP_FAILURE_RETRY(connect(
-      fd, (struct sockaddr*)&addr.un, SocketAddress::GetAddrLength(addr)));
+      fd, (struct sockaddr*)&addr.un, addr.size));
   if (result == 0 || errno == EAGAIN) {
     return fd;
   }
@@ -82,7 +82,7 @@ intptr_t Socket::CreateBindConnect(const RawAddr& addr,
   }
 
   intptr_t result = TEMP_FAILURE_RETRY(
-      bind(fd, &source_addr.addr, SocketAddress::GetAddrLength(source_addr)));
+      bind(fd, &source_addr.addr, source_addr.size));
   if (result != 0) {
     FDUtils::SaveErrorAndClose(fd);
     return -1;
@@ -99,14 +99,14 @@ intptr_t Socket::CreateUnixDomainBindConnect(const RawAddr& addr,
   }
 
   intptr_t result = TEMP_FAILURE_RETRY(
-      bind(fd, &source_addr.addr, SocketAddress::GetAddrLength(source_addr)));
+      bind(fd, &source_addr.addr, source_addr.size));
   if (result != 0) {
     FDUtils::SaveErrorAndClose(fd);
     return -1;
   }
 
   result = TEMP_FAILURE_RETRY(connect(fd, (struct sockaddr*)&addr.un,
-                                      SocketAddress::GetAddrLength(addr)));
+                                      addr.size));
   if (result == 0 || errno == EAGAIN) {
     return fd;
   }
@@ -167,7 +167,7 @@ intptr_t Socket::CreateBindDatagram(const RawAddr& addr,
   }
 
   if (NO_RETRY_EXPECTED(
-          bind(fd, &addr.addr, SocketAddress::GetAddrLength(addr))) < 0) {
+          bind(fd, &addr.addr, addr.size)) < 0) {
     FDUtils::SaveErrorAndClose(fd);
     return -1;
   }
@@ -196,7 +196,7 @@ intptr_t ServerSocket::CreateBindListen(const RawAddr& addr,
   }
 
   if (NO_RETRY_EXPECTED(
-          bind(fd, &addr.addr, SocketAddress::GetAddrLength(addr))) < 0) {
+          bind(fd, &addr.addr, addr.size)) < 0) {
     FDUtils::SaveErrorAndClose(fd);
     return -1;
   }
@@ -223,7 +223,7 @@ intptr_t ServerSocket::CreateUnixDomainBindListen(const RawAddr& addr,
                                                   intptr_t backlog) {
   intptr_t fd = Create(addr);
   if (NO_RETRY_EXPECTED(bind(fd, (struct sockaddr*)&addr.un,
-                             SocketAddress::GetAddrLength(addr))) < 0) {
+                             addr.size)) < 0) {
     FDUtils::SaveErrorAndClose(fd);
     return -1;
   }

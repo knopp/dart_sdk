@@ -7,6 +7,7 @@
 
 #include "platform/utils.h"
 #include "platform/utils_ohos.h"
+#include "platform/memory_sanitizer.h"
 
 namespace dart {
 

@@ -69,6 +69,9 @@ template("build_libdart_builtin") {
   source_set(target_name) {
     configs += [ "..:dart_config" ] + extra_configs
     public_configs = [ ":libdart_builtin_config" ]
+    if (is_mac) {
+      cflags_cc = [ "-Wno-deprecated-declarations" ]
+    }
     deps = []
     if (is_fuchsia) {
       deps += [ "$fuchsia_sdk/fidl/fuchsia.io" ]
