@@ -47,7 +47,7 @@ abstract class DartDevelopmentService {
   static Future<DartDevelopmentService> startDartDevelopmentService(
     Uri remoteVmServiceUri, {
     Uri? serviceUri,
-    bool enableAuthCodes = true,
+    bool enableAuthCodes = false,
     bool ipv6 = false,
     bool enableServicePortFallback = false,
     @Deprecated(

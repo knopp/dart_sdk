@@ -3903,6 +3903,12 @@ class ConstructorCodeGenerator extends AstCodeGenerator {
     generateConstructorBody();
   }
 
+  @override
+  w.ValueType visitFileUriExpression(
+      FileUriExpression node, w.ValueType expectedType) {
+    return translateExpression(node.expression, expectedType);
+  }
+
   // Generates a function for a constructor's body, where the allocated struct
   // object is passed to this function.
   void generateConstructorBody() {
