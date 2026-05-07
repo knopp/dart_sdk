@@ -100,7 +100,7 @@ vars = {
   "boringssl_rev": "9f138d05879fcf61965d1ea9d6c8b2cfc8bc12cb",
   "browser-compat-data_tag": "ac8cae697014da1ff7124fba33b0b4245cc6cd1b", # v1.0.22
   "cpu_features_rev": "936b9ab5515dead115606559502e3864958f7f6e",
-  "devtools_rev": "c13b1e172794a71ffe9436a5cfe0a0a9d7509d78",
+  "devtools_rev": "9be2c887e3982e519cf58f185d5f7b008a4606e9",
   # Use the SHA found in `flutter-candidate.txt` in the devtools repo.
   "flutter_rev": "36ea2bdeab611e908967b6fa57659998f600a2cb",
   "icu_rev": "1b2e3e8a421efae36141a7b932b41e315b089af8",
@@ -131,7 +131,7 @@ vars = {
   ### /third_party/pkg dependencies
   # 'tools/rev_sdk_deps.dart' will rev pkg dependencies to their latest; put an
   # EOL comment after a dependency to instead pin at the current revision.
-  "ai_rev": "a3a196bf4773c7a7a9f93b6798232fb0d8220bc3",
+  "ai_rev": "1e69aa896fa23c93458017ee9b0bfacf446cb616",
   "core_rev": "cbb485437c61d37753bcc98818beca54d5b38f69", # b/444274553
   "dartdoc_rev": "6d1aa6f5045c33d3723aba05e3e0dc1403b763c0",
   "ecosystem_rev": "eac66d93142907b39f2271647c111f36ff3365b9",
@@ -142,7 +142,7 @@ vars = {
   "material_color_utilities_rev": "799b6ba2f3f1c28c67cc7e0b4f18e0c7d7f3c03e",
   "native_rev": "9a11537944f2ee295df46104624fb714c3dd7741", # rolled manually while record_use is experimental
   "protobuf_rev": "9e30258e0aa6a6430ee36c84b75308a9702fde42",
-  "pub_rev": "bc20c071806565606f6650e0260104b4a5c14fa8", # rolled manually
+  "pub_rev": "30b29f1cad33a772fa58692ce109ad412748d78e", # rolled manually
   "shelf_rev": "dd830a0338b31bee92fe7ebc20b9bb963403b6b0",
   "sync_http_rev": "6666fff944221891182e1f80bf56569338164d72",
   "tar_rev": "13479f7c2a18f499e840ad470cfcca8c579f6909",
