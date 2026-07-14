@@ -6,13 +6,14 @@
 #include "vm/native_symbol.h"
 #include "vm/runtime_entry.h"
 #include "vm/thread.h"
+#include "platform/atomic_ref.h"
 
 namespace dart {
 
 void BSS::InitializeBSSEntry(BSS::Relocation relocation,
                              uword new_value,
                              uword* bss_start) {
-  auto slot = std::atomic_ref(bss_start[BSS::RelocationIndex(relocation)]);
+  auto slot = DART_ATOMIC_REF(bss_start[BSS::RelocationIndex(relocation)]);
   uword old_value = slot.load(std::memory_order_relaxed);
   // FullSnapshotReader::ReadProgramSnapshot, and thus BSS::Initialize, can
   // get called multiple times for the same isolate in different threads, though

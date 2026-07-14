@@ -6,6 +6,7 @@
 #define RUNTIME_VM_SIMULATOR_MEMORY_H_
 
 #include <atomic>
+#include "platform/atomic_ref.h"
 
 #include "platform/unaligned.h"
 #include "vm/globals.h"
@@ -26,12 +27,12 @@ class DirectSimulatorMemory {
 
   template <typename T>
   T Load(uword addr, std::memory_order order) {
-    return std::atomic_ref(*reinterpret_cast<T*>(addr)).load(order);
+    return DART_ATOMIC_REF(*reinterpret_cast<T*>(addr)).load(order);
   }
 
   template <typename T>
   void Store(uword addr, T value, std::memory_order order) {
-    std::atomic_ref(*reinterpret_cast<T*>(addr)).store(value, order);
+    DART_ATOMIC_REF(*reinterpret_cast<T*>(addr)).store(value, order);
   }
 
   template <typename T>
@@ -39,7 +40,7 @@ class DirectSimulatorMemory {
                        T& old_value,
                        T value,
                        std::memory_order order) {
-    return std::atomic_ref(*reinterpret_cast<T*>(addr))
+    return DART_ATOMIC_REF(*reinterpret_cast<T*>(addr))
         .compare_exchange_weak(old_value, value, order);
   }
 
@@ -100,13 +101,13 @@ class BufferedSimulatorMemory {
   template <typename T>
   T Load(uword addr, std::memory_order order) {
     FlushAddress(addr);
-    return std::atomic_ref(*reinterpret_cast<T*>(addr)).load(order);
+    return DART_ATOMIC_REF(*reinterpret_cast<T*>(addr)).load(order);
   }
 
   template <typename T>
   void Store(uword addr, T value, std::memory_order order) {
     FlushAddress(addr);
-    std::atomic_ref(*reinterpret_cast<T*>(addr)).store(value, order);
+    DART_ATOMIC_REF(*reinterpret_cast<T*>(addr)).store(value, order);
   }
 
   template <typename T>
@@ -115,7 +116,7 @@ class BufferedSimulatorMemory {
                        T value,
                        std::memory_order order) {
     FlushAddress(addr);
-    return std::atomic_ref<T>(*reinterpret_cast<T*>(addr))
+    return DART_ATOMIC_REF<T>(*reinterpret_cast<T*>(addr))
         .compare_exchange_weak(old_value, value, order);
   }
 
