@@ -15,7 +15,7 @@ declare_args() {
   dart_sysroot = ""
 }
 
-if (is_linux) {
+if (is_linux || is_ohos) {
   if (dart_sysroot == "alpine") {
     if (current_cpu == "x86") {
       target_sysroot =
