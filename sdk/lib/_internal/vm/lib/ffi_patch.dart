@@ -31,9 +31,6 @@ int get _intPtrSize => (const [
   4, // androidIA32,
   8, // androidX64,
   8, // androidRiscv64,
-  4, // ohosArm,
-  8, // ohosArm64,
-  8, // ohosX64,
   8, // fuchsiaArm64,
   8, // fuchsiaX64,
   8, // fuchsiaRiscv64,
@@ -51,6 +48,9 @@ int get _intPtrSize => (const [
   8, // windowsArm64,
   4, // windowsIA32,
   8, // windowsX64,
+  4, // ohosArm,
+  8, // ohosArm64,
+  8, // ohosX64,
 ])[_abi()];
 
 @pragma("vm:prefer-inline")
