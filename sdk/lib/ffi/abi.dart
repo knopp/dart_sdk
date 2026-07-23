@@ -103,9 +103,6 @@ class Abi {
     androidIA32,
     androidX64,
     androidRiscv64,
-    ohosArm,
-    ohosArm64,
-    ohosX64,
     fuchsiaArm64,
     fuchsiaX64,
     fuchsiaRiscv64,
@@ -123,6 +120,9 @@ class Abi {
     windowsArm64,
     windowsIA32,
     windowsX64,
+    ohosArm,
+    ohosArm64,
+    ohosX64,
   ];
 
   /// The ABI the Dart VM is currently running on.
