@@ -3,6 +3,7 @@
 // BSD-style license that can be found in the LICENSE file.
 
 #include "vm/field_table.h"
+#include "platform/atomic_ref.h"
 
 #include "platform/atomic.h"
 #include "vm/flags.h"
@@ -117,7 +118,7 @@ void FieldTable::Grow(intptr_t new_capacity) {
   old_tables_->Add(old_table);
   // Ensure that new_table_ is populated before it is published
   // via store to table_.
-  std::atomic_ref(table_).store(new_table, std::memory_order_release);
+  DART_ATOMIC_REF(table_).store(new_table, std::memory_order_release);
   if (isolate_group_ != nullptr) {
     isolate_group_->ForEachIsolate(
         [&](Isolate* isolate) {
