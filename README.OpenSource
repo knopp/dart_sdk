@@ -1,0 +1,11 @@
+[
+ 	     {
+ 	         "Name": "dart_sdk",
+ 	         "License": "BSD 3-Clause License",
+ 	         "License File": "LICENSE",
+ 	         "Version Number": "3.12.2",
+ 	         "Owner": "",
+ 	         "Upstream URL": "https://github.com/dart-lang/sdk",
+ 	         "Description": "Dart is an approachable, portable, and productive language for high-quality apps on any platform. It provides a strongly typed programming language with modern language features like null safety and patterns, and flexible compiler technology (Dart Native for mobile, desktop, server, and Dart Web for JavaScript/WebAssembly targets). This is the OHOS development branch of the Dart SDK for the OpenHarmony platform, corresponding to the flutter_3.44.9_deps dependency branch"
+ 	     }
+ ]
