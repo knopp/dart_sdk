@@ -152,7 +152,7 @@ constexpr bool FLAG_support_il_printer = false;
     "Maximum number of polymorphic checks in equality operator,")              \
   P(new_gen_semi_max_size, int, kDefaultNewGenSemiMaxSize,                     \
     "Max size of new gen semi space in MB")                                    \
-  P(new_gen_semi_initial_size, int, (kWordSize <= 4) ? 1 : 2,                  \
+  P(new_gen_semi_initial_size, int, (kWordSize <= 4) ? 1 : 32,                 \
     "Initial size of new gen semi space in MB")                                \
   P(optimization_counter_threshold, int, kDefaultOptimizationCounterThreshold, \
     "Function's usage-counter value before it is optimized, -1 means never")   \

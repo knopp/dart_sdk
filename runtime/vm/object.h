@@ -12,6 +12,7 @@
 #include <limits>
 #include <tuple>
 #include <utility>
+#include "platform/atomic_ref.h"
 
 #include "include/dart_api.h"
 #include "platform/assert.h"
@@ -828,7 +829,7 @@ class Object {
 
   template <typename FieldType, std::memory_order order>
   FieldType LoadNonPointer(const FieldType* addr) const {
-    return std::atomic_ref<FieldType>(*const_cast<FieldType*>(addr))
+    return DART_ATOMIC_REF<FieldType>(*const_cast<FieldType*>(addr))
         .load(order);
   }
 
@@ -844,7 +845,7 @@ class Object {
   void StoreNonPointer(const FieldType* addr, ValueType value) const {
     // Can't use Contains, as it uses tags_, which is set through this method.
     ASSERT(reinterpret_cast<uword>(addr) >= UntaggedObject::ToAddr(ptr()));
-    std::atomic_ref<FieldType>(*const_cast<FieldType*>(addr))
+    DART_ATOMIC_REF<FieldType>(*const_cast<FieldType*>(addr))
         .store(value, order);
   }
 

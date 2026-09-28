@@ -124,7 +124,7 @@ class ScavengeStats {
 
 class Scavenger {
  private:
-  static constexpr intptr_t kTLABSize = 512 * KB;
+  static constexpr intptr_t kTLABSize = 4 * 1024 * KB;
 
  public:
   Scavenger(Heap* heap, intptr_t max_semi_capacity_in_words);

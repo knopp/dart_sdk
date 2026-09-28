@@ -74,6 +74,9 @@ constexpr int CountOf() {
 
 template <size_t N>
 consteval std::array<std::string_view, N> SplitNames(const char* raw_names) {
+  if constexpr (N == 0) {
+    return std::array<std::string_view, N>{};
+  }
   std::array<std::string_view, N> result;
   std::string_view names(raw_names);
 
@@ -170,7 +173,7 @@ template <RegExpBytecode bc, RegExpBytecodeOperandType... OpTypes>
 class RegExpBytecodeOperandsBase {
  public:
   static constexpr RegExpBytecode kBytecode = bc;
-  using Operand = RegExpBytecodeOperandNames<bc>::Operand;
+  using Operand = typename RegExpBytecodeOperandNames<bc>::Operand;
   using Traits = RegExpBytecodeOperandsTraits<OpTypes...>;
   static constexpr int kCount = Traits::kOperandCount;
   static constexpr int kTotalSize = Traits::kSize;
@@ -190,7 +193,7 @@ class RegExpBytecodeOperandsBase {
   }
 
   // Returns a tuple of all operands.
-  static consteval auto GetOperandsTuple() {
+  static constexpr auto GetOperandsTuple() {
     return []<size_t... Is>(std::index_sequence<Is...>) {
       return std::tuple_cat([]<size_t I>() {
         constexpr auto id = static_cast<Operand>(I);
@@ -245,7 +248,7 @@ class RegExpBytecodeOperandsBase {
     DCHECK_EQ(RegExpBytecodes::FromPtr(pc), bc);
     constexpr RegExpBytecodeOperandType OperandType = Type(op);
     constexpr int offset = Offset(op);
-    using CType = RegExpOperandTypeTraits<OperandType>::kCType;
+    using CType = typename RegExpOperandTypeTraits<OperandType>::kCType;
     ASSERT(Utils::IsAligned(offset, sizeof(CType)));
     return *reinterpret_cast<const CType*>(pc + offset);
   }

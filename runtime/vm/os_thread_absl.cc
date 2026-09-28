@@ -68,7 +68,7 @@ static void UnblockSIGPROF() {
 // is used to ensure that the thread is properly destroyed if the thread just
 // exits.
 static void* ThreadStart(void* data_ptr) {
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
   if (FLAG_worker_thread_priority != kMinInt) {
     if (setpriority(PRIO_PROCESS, syscall(__NR_gettid),
                     FLAG_worker_thread_priority) == -1) {
@@ -103,7 +103,7 @@ static void* ThreadStart(void* data_ptr) {
   // pthread_setname_np ignores names that are too long rather than truncating.
   char truncated_name[16];
   snprintf(truncated_name, ARRAY_SIZE(truncated_name), "%s", name);
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
   pthread_setname_np(pthread_self(), truncated_name);
 #elif defined(DART_HOST_OS_MACOS)
   // Set the thread name.
@@ -157,7 +157,7 @@ intptr_t OSThread::GetMaxStackSize() {
 ThreadId OSThread::GetCurrentThreadTraceId() {
 #if defined(DART_HOST_OS_ANDROID)
   return GetCurrentThreadId();
-#elif defined(DART_HOST_OS_LINUX)
+#elif defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
   return syscall(__NR_gettid);
 #elif defined(DART_HOST_OS_MACOS)
   return ThreadIdFromIntPtr(pthread_mach_thread_np(pthread_self()));
@@ -203,7 +203,7 @@ void OSThread::Detach(ThreadJoinId id) {
 
 intptr_t OSThread::ThreadIdToIntPtr(ThreadId id) {
   COMPILE_ASSERT(sizeof(id) <= sizeof(intptr_t));
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
   return static_cast<intptr_t>(id);
 #elif defined(DART_HOST_OS_MACOS)
   return reinterpret_cast<intptr_t>(id);
@@ -211,7 +211,7 @@ intptr_t OSThread::ThreadIdToIntPtr(ThreadId id) {
 }
 
 ThreadId OSThread::ThreadIdFromIntPtr(intptr_t id) {
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
   return static_cast<ThreadId>(id);
 #elif defined(DART_HOST_OS_MACOS)
   return reinterpret_cast<ThreadId>(id);
@@ -219,7 +219,7 @@ ThreadId OSThread::ThreadIdFromIntPtr(intptr_t id) {
 }
 
 bool OSThread::GetCurrentStackBounds(uword* lower, uword* upper) {
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
   pthread_attr_t attr;
   // May fail on the main thread.
   if (pthread_getattr_np(pthread_self(), &attr) != 0) {

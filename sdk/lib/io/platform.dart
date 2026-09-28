@@ -175,6 +175,9 @@ abstract final class Platform {
   @pragma("vm:shared")
   static final bool isFuchsia = (operatingSystem == "fuchsia");
 
+  /// Whether the operating system is a version of Ohos
+  static final bool isOhos = (operatingSystem == "ohos");
+
   /// The environment for this process as a map from string key to string value.
   ///
   /// The map is unmodifiable,
