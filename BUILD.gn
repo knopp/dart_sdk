@@ -87,7 +87,7 @@ group("runtime") {
     ]
   }
 
-  if (is_linux || is_android) {
+  if (is_linux || is_android || is_ohos) {
     deps += [ "runtime/bin:abstract_socket_test" ]
   } else if (is_fuchsia) {
     deps += [ ":fuchsia_test_package" ]
@@ -111,7 +111,7 @@ group("runtime_precompiled") {
     "runtime/bin:process_test",
     "runtime/vm:kernel_platform_files($host_toolchain)",
   ]
-  if (is_linux || is_android) {
+  if (is_linux || is_android || is_ohos) {
     deps += [ "runtime/bin:abstract_socket_test" ]
   }
   if (dart_dynamic_modules) {

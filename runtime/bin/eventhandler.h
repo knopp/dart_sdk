@@ -602,6 +602,8 @@ class DescriptorInfoMultipleMixin : public DI {
 #include "bin/eventhandler_macos.h"
 #elif defined(DART_HOST_OS_WINDOWS)
 #include "bin/eventhandler_win.h"
+#elif defined(DART_HOST_OS_OHOS)
+#include "bin/eventhandler_ohos.h"
 #else
 #error Unknown target os.
 #endif
