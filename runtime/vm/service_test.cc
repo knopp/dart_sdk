@@ -220,6 +220,75 @@ ISOLATE_UNIT_TEST_CASE(Service_RingServiceIdZonePolicies) {
   EXPECT_STREQ("objects/3/0", reuse_existing_zone.GetServiceId(test_d));
 }
 
+ISOLATE_UNIT_TEST_CASE(Service_BreakpointWithDistinctScriptsForSameUrl) {
+  Isolate* isolate = thread->isolate();
+  isolate->set_is_runnable(true);
+  Dart_Handle root_handle;
+  Dart_Handle target_handle;
+  {
+    TransitionVMToNative transition(thread);
+    root_handle = TestCase::LoadTestScript("main() {}", nullptr);
+    EXPECT_VALID(root_handle);
+    target_handle = TestCase::LoadTestLibrary("breakpoint_target.dart",
+                                              "int target() {\n"
+                                              "  return 42;\n"
+                                              "}\n");
+    EXPECT_VALID(target_handle);
+  }
+
+  const Library& root = Api::UnwrapLibraryHandle(thread->zone(), root_handle);
+  const Library& target =
+      Api::UnwrapLibraryHandle(thread->zone(), target_handle);
+  // The breakpoint resolver finalizes top-level classes before looking up
+  // scripts. Finalization can invalidate LoadedScripts(), so do it before
+  // installing the duplicate in that cache.
+  root.EnsureTopLevelClassIsFinalized();
+  target.EnsureTopLevelClassIsFinalized();
+  const String& url =
+      String::Handle(String::New("file:///breakpoint_target.dart"));
+  const Script& target_script = Script::Handle(target.LookupScript(url));
+  EXPECT(!target_script.IsNull());
+
+  // Model a source reference from a mixin application loaded in an earlier
+  // kernel component. It has the same source and line starts, but none of the
+  // functions belonging to the original library use this script object.
+  const Script& duplicate_script =
+      Script::Handle(Script::New(String::Handle(target_script.url()),
+                                 String::Handle(target_script.resolved_url()),
+                                 String::Handle(target_script.Source())));
+  duplicate_script.set_line_starts(
+      TypedData::Handle(target_script.line_starts()));
+  const Array& root_scripts = Array::Handle(root.LoadedScripts());
+  EXPECT(root_scripts.Length() > 0);
+  root_scripts.SetAt(0, duplicate_script);
+  EXPECT_EQ(duplicate_script.ptr(), root.LookupScript(url));
+
+  // Verify that the resolver will encounter the incomplete script first.
+  const GrowableObjectArray& libraries = GrowableObjectArray::Handle(
+      isolate->group()->object_store()->libraries());
+  Library& library = Library::Handle();
+  Script& first_script = Script::Handle();
+  for (intptr_t i = 0; i < libraries.Length(); i++) {
+    library ^= libraries.At(i);
+    library.EnsureTopLevelClassIsFinalized();
+    first_script = library.LookupScript(url, true);
+    if (!first_script.IsNull()) {
+      break;
+    }
+  }
+  EXPECT_EQ(duplicate_script.ptr(), first_script.ptr());
+
+  Breakpoint* breakpoint = nullptr;
+  const Error& error = Error::Handle(
+      isolate->debugger()->SetBreakpointAtLineCol(url, 2, -1, &breakpoint));
+  EXPECT(error.IsNull());
+  EXPECT(breakpoint != nullptr);
+  if (breakpoint != nullptr) {
+    EXPECT(breakpoint->bpt_location()->IsResolved());
+    isolate->debugger()->RemoveBreakpoint(breakpoint->id());
+  }
+}
+
 ISOLATE_UNIT_TEST_CASE(Service_Code) {
   const char* kScript =
       "var port;\n"  // Set to our mock port by C++.

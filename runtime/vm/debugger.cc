@@ -3035,9 +3035,17 @@ ErrorPtr Debugger::SetBreakpoint(
   ASSERT(scripts.length() > 0);
   ASSERT(result_breakpoint_location != nullptr);
   Function& func = Function::Handle();
-  const Script& script = scripts.At(0);
+  Script& script = Script::Handle(scripts.At(0).ptr());
   if (function.IsNull()) {
-    if (!FindBestFit(script, token_pos, last_token_pos, &func)) {
+    // There may be multiple scripts for same URL, with the first one only
+    // containing copied mixin methods.
+    for (intptr_t i = 0; i < scripts.length(); i++) {
+      script = scripts.At(i).ptr();
+      if (FindBestFit(script, token_pos, last_token_pos, &func)) {
+        break;
+      }
+    }
+    if (func.IsNull()) {
       return Object::no_debuggable_code_error().ptr();
     }
     ASSERT(!func.IsNull());
