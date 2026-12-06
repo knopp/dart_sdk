@@ -7,7 +7,8 @@ _dart_root = get_path_info(".", "abspath")
 declare_args() {
   # Whether to enable the SDK hash check that will prevent loading a kernel
   # into a VM which was built with a different SDK.
-  verify_sdk_hash = true
+  #verify_sdk_hash = true
+  verify_sdk_hash = false
 
   # When verify_sdk_hash is true, this string is used as the verification hash
   # instead of calculating one from the contents of the tree using the

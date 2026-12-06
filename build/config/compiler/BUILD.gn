@@ -151,6 +151,9 @@ config("compiler") {
       cflags += [ "-fsanitize=hwaddress" ]
       ldflags += [ "-fsanitize=hwaddress" ]
     }
+    if (is_hwasan) {
+      cflags += [ "-fsanitize=hwaddress", "-fno-emulated-tls", "-mllvm", "-hwasan-globals=0", "-fno-omit-frame-pointer" ]
+    }
     if (is_lsan) {
       cflags += [ "-fsanitize=leak" ]
       ldflags += [ "-fsanitize=leak" ]
@@ -292,7 +295,7 @@ config("compiler") {
 
   # Linux/Android common flags setup.
   # ---------------------------------
-  if (is_linux || is_android) {
+  if (is_linux || is_android || is_ohos) {
     ldflags += [
       "-Wl,-z,noexecstack",
       "-Wl,-z,now",
@@ -301,7 +304,7 @@ config("compiler") {
     ]
   }
 
-  if (is_android || is_linux || is_mac || is_ios || is_fuchsia) {
+  if (is_android || is_linux || is_mac || is_ios || is_fuchsia || is_ohos) {
     if (is_shared_library) {
       cflags += [ "-fPIC" ]
       ldflags += [ "-fPIC" ]
@@ -313,7 +316,7 @@ config("compiler") {
 
   # Linux-specific compiler flags setup.
   # ------------------------------------
-  if (is_linux) {
+  if (is_linux || is_ohos) {
     if (is_clang) {
       if (dart_sysroot == "alpine") {
         # alpine linux target names can be found at:
@@ -430,7 +433,7 @@ config("compiler") {
   # changes since artifacts from an older version of the toolchain may or may
   # not be compatible with newer ones. To achieve this, we insert a synthetic
   # define into the compile line.
-  if (is_clang && (is_linux || is_mac || is_ios) && dart_sysroot != "alpine") {
+  if (is_clang && (is_linux || is_mac || is_ios || is_ohos) && dart_sysroot != "alpine") {
     if (is_linux && host_cpu == "arm64") {
       toolchain_stamp_file =
           "//buildtools/linux-arm64/clang/.versions/clang.cipd_version"
@@ -599,6 +602,11 @@ config("runtime_library") {
       "dl",
       "pthread",
     ]
+  } else if (is_ohos) {
+    libs += [
+      "dl",
+      "pthread",
+    ]
   } else if (is_android) {
     # Android standard library setup.
 
@@ -700,7 +708,7 @@ if (is_win) {
 
   # The Raspberry Pi 1 toolchain enables this warning, but Dart doesn't build
   # cleanly with it.
-  if (is_linux && !is_clang && current_cpu == "arm" && arm_version == 6) {
+  if ((is_linux || is_ohos) && !is_clang && current_cpu == "arm" && arm_version == 6) {
     default_warning_flags += [ "-Wno-type-limits" ]
   }
 

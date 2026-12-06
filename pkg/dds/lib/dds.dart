@@ -52,7 +52,7 @@ abstract class DartDevelopmentService {
     Uri remoteVmServiceUri, {
     String? appName,
     Uri? serviceUri,
-    bool enableAuthCodes = true,
+    bool enableAuthCodes = false,
     bool ipv6 = false,
     bool enableServicePortFallback = false,
     @Deprecated(

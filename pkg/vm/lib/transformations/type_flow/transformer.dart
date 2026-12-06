@@ -61,13 +61,11 @@ Component transformComponent(
   bool useRapidTypeAnalysis = true,
 }) {
   void ignoreAmbiguousSupertypes(Class cls, Supertype a, Supertype b) {}
-  final hierarchy =
-      new ClassHierarchy(
-            component,
-            coreTypes,
-            onAmbiguousSupertypes: ignoreAmbiguousSupertypes,
-          )
-          as ClosedWorldClassHierarchy;
+  final hierarchy = new ClassHierarchy(
+    component,
+    coreTypes,
+    onAmbiguousSupertypes: ignoreAmbiguousSupertypes,
+  ) as ClosedWorldClassHierarchy;
   final types = new TypeEnvironment(coreTypes, hierarchy);
   final libraryIndex = new LibraryIndex.all(component);
   final genericInterfacesInfo = new GenericInterfacesInfoImpl(
@@ -432,20 +430,20 @@ class AnnotateKernel extends RecursiveVisitor {
     this._tableSelectorAssigner,
     this._unboxingInfo,
     this._closureIdMetadata,
-  ) : _directCallMetadataRepository =
-          component.metadata[DirectCallMetadataRepository.repositoryTag]
-              as DirectCallMetadataRepository,
-      _inferredTypeMetadata = InferredTypeMetadataRepository(),
-      _inferredArgTypeMetadata = InferredArgTypeMetadataRepository(),
-      _inferredReturnTypeMetadata = InferredReturnTypeMetadataRepository(),
-      _unreachableNodeMetadata = UnreachableNodeMetadataRepository(),
-      _procedureAttributesMetadata = ProcedureAttributesMetadataRepository(),
-      _tableSelectorMetadata = TableSelectorMetadataRepository(),
-      _unboxingInfoMetadata = UnboxingInfoMetadataRepository(),
-      _intClass = _typeFlowAnalysis.environment.coreTypes.intClass,
-      _intTFClass = _typeFlowAnalysis.hierarchyCache.getTFClass(
-        _typeFlowAnalysis.environment.coreTypes.intClass,
-      ) {
+  )   : _directCallMetadataRepository =
+            component.metadata[DirectCallMetadataRepository.repositoryTag]
+                as DirectCallMetadataRepository,
+        _inferredTypeMetadata = InferredTypeMetadataRepository(),
+        _inferredArgTypeMetadata = InferredArgTypeMetadataRepository(),
+        _inferredReturnTypeMetadata = InferredReturnTypeMetadataRepository(),
+        _unreachableNodeMetadata = UnreachableNodeMetadataRepository(),
+        _procedureAttributesMetadata = ProcedureAttributesMetadataRepository(),
+        _tableSelectorMetadata = TableSelectorMetadataRepository(),
+        _unboxingInfoMetadata = UnboxingInfoMetadataRepository(),
+        _intClass = _typeFlowAnalysis.environment.coreTypes.intClass,
+        _intTFClass = _typeFlowAnalysis.hierarchyCache.getTFClass(
+          _typeFlowAnalysis.environment.coreTypes.intClass,
+        ) {
     component.addMetadataRepository(_inferredTypeMetadata);
     component.addMetadataRepository(_inferredArgTypeMetadata);
     component.addMetadataRepository(_inferredReturnTypeMetadata);
@@ -603,8 +601,7 @@ class AnnotateKernel extends RecursiveVisitor {
       return;
     }
 
-    final bool markSkipCheck =
-        !callSite.useCheckedEntry &&
+    final bool markSkipCheck = !callSite.useCheckedEntry &&
         (node is InstanceInvocation ||
             node is DynamicInvocation ||
             node is EqualsCall ||
@@ -768,8 +765,8 @@ class AnnotateKernel extends RecursiveVisitor {
         hasThisUses: _typeFlowAnalysis.isCalledViaThis(original),
         hasNonThisUses: _typeFlowAnalysis.isCalledNotViaThis(original),
         hasTearOffUses: _typeFlowAnalysis.isTearOffTaken(original),
-        methodOrSetterSelectorId: _tableSelectorAssigner
-            .methodOrSetterSelectorId(member),
+        methodOrSetterSelectorId:
+            _tableSelectorAssigner.methodOrSetterSelectorId(member),
         getterSelectorId: _tableSelectorAssigner.getterSelectorId(member),
       );
       _procedureAttributesMetadata.mapping[member] = attrs;
@@ -951,10 +948,10 @@ class TreeShaker {
     ClassHierarchy hierarchy, {
     this.treeShakeWriteOnlyFields = true,
   }) : _finalizableTypes = new FinalizableTypes(
-         coreTypes,
-         typeFlowAnalysis.libraryIndex,
-         hierarchy,
-       ) {
+          coreTypes,
+          typeFlowAnalysis.libraryIndex,
+          hierarchy,
+        ) {
     fieldMorpher = new FieldMorpher(this);
     typeVisitor = new _TreeShakerTypeVisitor(this);
     constantVisitor = new _TreeShakerConstantVisitor(this, typeVisitor);
@@ -1127,15 +1124,14 @@ class TreeShaker {
       if (m.isExtensionTypeMember) {
         // The AST should have exactly one [ExtensionTypeDeclaration] for [m].
         final extensionTypeDeclaration = m
-            .enclosingLibrary
-            .extensionTypeDeclarations
+            .enclosingLibrary.extensionTypeDeclarations
             .firstWhere((extensionTypeDeclaration) {
-              return extensionTypeDeclaration.memberDescriptors.any(
-                (descriptor) =>
-                    descriptor.memberReference?.asMember == m ||
-                    descriptor.tearOffReference?.asMember == m,
-              );
-            });
+          return extensionTypeDeclaration.memberDescriptors.any(
+            (descriptor) =>
+                descriptor.memberReference?.asMember == m ||
+                descriptor.tearOffReference?.asMember == m,
+          );
+        });
 
         // Ensure we retain the [ExtensionTypeDeclaration] itself (though
         // members might be shaken)
@@ -1347,8 +1343,8 @@ class _TreeShakerPass1 extends RemovingTransformer {
   }
 
   _TreeShakerPass1(this.shaker)
-    : fieldMorpher = shaker.fieldMorpher,
-      environment = shaker.typeFlowAnalysis.environment;
+      : fieldMorpher = shaker.fieldMorpher,
+        environment = shaker.typeFlowAnalysis.environment;
 
   void transformComponent(Component component) {
     component.transformOrRemoveChildren(this);
@@ -1563,9 +1559,8 @@ class _TreeShakerPass1 extends RemovingTransformer {
         _flattenArguments(node.arguments, receiver: node.receiver),
       );
     }
-    node.interfaceTarget =
-        fieldMorpher.adjustInstanceCallTarget(node.interfaceTarget)
-            as Procedure;
+    node.interfaceTarget = fieldMorpher
+        .adjustInstanceCallTarget(node.interfaceTarget) as Procedure;
     shaker.addUsedMember(node.interfaceTarget);
     return node;
   }
@@ -1636,9 +1631,8 @@ class _TreeShakerPass1 extends RemovingTransformer {
     if (_isUnreachable(node)) {
       return _makeUnreachableCall([node.left, node.right]);
     }
-    node.interfaceTarget =
-        fieldMorpher.adjustInstanceCallTarget(node.interfaceTarget)
-            as Procedure;
+    node.interfaceTarget = fieldMorpher
+        .adjustInstanceCallTarget(node.interfaceTarget) as Procedure;
     shaker.addUsedMember(node.interfaceTarget);
     return node;
   }
@@ -1681,9 +1675,8 @@ class _TreeShakerPass1 extends RemovingTransformer {
     if (_isUnreachable(node)) {
       return _makeUnreachableCall([node.receiver]);
     } else {
-      node.interfaceTarget =
-          fieldMorpher.adjustInstanceCallTarget(node.interfaceTarget)
-              as Procedure;
+      node.interfaceTarget = fieldMorpher
+          .adjustInstanceCallTarget(node.interfaceTarget) as Procedure;
       shaker.addUsedMember(node.interfaceTarget);
       return node;
     }
@@ -1733,9 +1726,8 @@ class _TreeShakerPass1 extends RemovingTransformer {
     if (_isUnreachable(node)) {
       return _makeUnreachableCall(_flattenArguments(node.arguments));
     } else {
-      node.interfaceTarget =
-          fieldMorpher.adjustInstanceCallTarget(node.interfaceTarget)
-              as Procedure;
+      node.interfaceTarget = fieldMorpher
+          .adjustInstanceCallTarget(node.interfaceTarget) as Procedure;
       shaker.addUsedMember(node.interfaceTarget);
       return node;
     }
@@ -2108,10 +2100,7 @@ class _TreeShakerPass1 extends RemovingTransformer {
   }
 
   late final Procedure unsafeCast = shaker
-      .typeFlowAnalysis
-      .environment
-      .coreTypes
-      .index
+      .typeFlowAnalysis.environment.coreTypes.index
       .getTopLevelProcedure('dart:_internal', 'unsafeCast');
 }
 
