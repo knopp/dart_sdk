@@ -141,6 +141,9 @@ bool VmService::Setup(const char* server_ip,
 
   Dart_Handle result;
 
+  //TODO 临时关闭验证
+  auth_codes_disabled=true;
+
   // Prepare all core libraries for execution of Dart code.
   result = DartUtils::SetupCoreLibraries(
       /*is_service_isolate=*/true, trace_loading,

@@ -18,6 +18,11 @@
 #include "bin/io_natives.h"
 #include "bin/platform.h"
 
+#ifdef  DART_HOST_OS_OHOS
+#include <hilog/log.h>
+#include <pthread.h>
+#endif
+
 namespace dart {
 namespace bin {
 
@@ -118,6 +123,13 @@ void FUNCTION_NAME(Builtin_PrintString)(Dart_NativeArguments args) {
         Dart_ServiceSendDataEvent("Stdout", "WriteEvent", chars, new_length);
     ASSERT(res == nullptr);
   }
+
+#ifdef  DART_HOST_OS_OHOS
+ {
+   pthread_t thread = pthread_self();
+   OH_LOG_Print(LOG_APP,LOG_INFO,LOG_DOMAIN,"XComDartVm","Thread:%{public}lu %{public}s",thread,chars);
+ }
+#endif
 }
 
 }  // namespace bin

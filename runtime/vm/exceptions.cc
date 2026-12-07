@@ -7,6 +7,7 @@
 #include "vm/exceptions.h"
 
 #include "platform/address_sanitizer.h"
+#include "platform/hwaddress_sanitizer.h"
 #include "platform/thread_sanitizer.h"
 
 #include "lib/stacktrace.h"
@@ -646,6 +647,8 @@ NO_SANITIZE_SAFE_STACK  // This function manipulates the safestack pointer.
   uword current_sp = OSThread::GetCurrentStackPointer() - 1024;
   ASAN_UNPOISON(reinterpret_cast<void*>(current_sp),
                 stack_pointer - current_sp);
+  HWASAN_UNPOISON(reinterpret_cast<void*>(current_sp),
+                  stack_pointer - current_sp);
 
   // We are jumping over C++ frames, so we have to set the safestack pointer
   // back to what it was when we entered the runtime from Dart code.

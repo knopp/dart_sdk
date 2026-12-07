@@ -99,7 +99,7 @@ void SocketAddress::GetSockAddr(Dart_Handle obj, RawAddr* addr) {
 Dart_Handle SocketAddress::GetUnixDomainSockAddr(const char* path,
                                                  Namespace* namespc,
                                                  RawAddr* addr) {
-#if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID)
+#if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_OHOS)
   NamespaceScope ns(namespc, path);
   path = ns.path();
   const bool is_abstract = (path[0] == '@');
@@ -112,7 +112,7 @@ Dart_Handle SocketAddress::GetUnixDomainSockAddr(const char* path,
   }
 #else
   const bool is_abstract = false;
-#endif  // defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID)
+#endif  // defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_OHOS)
   const auto path_len = strlen(path);
   if (path_len >= sizeof(addr->un.sun_path)) {
     OSError os_error(-1,
@@ -126,12 +126,12 @@ Dart_Handle SocketAddress::GetUnixDomainSockAddr(const char* path,
   const auto path_total_bytes = path_len + (is_abstract ? 0 : 1);
   memmove(addr->un.sun_path, path, path_total_bytes);
   addr->size = offsetof(decltype(addr->un), sun_path) + path_total_bytes;
-#if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID)
+#if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_OHOS)
   // In case of abstract namespace, transfer the leading '@' into a null byte.
   if (is_abstract) {
     addr->un.sun_path[0] = '\0';
   }
-#endif  // defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID)
+#endif  // defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_OHOS)
   return Dart_Null();
 }
 

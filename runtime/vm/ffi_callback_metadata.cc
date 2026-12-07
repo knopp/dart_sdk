@@ -198,6 +198,8 @@ VirtualMemory* FfiCallbackMetadata::AllocateTrampolinePage() {
 
 #if defined(DART_HOST_OS_MACOS) && defined(DART_PRECOMPILED_RUNTIME)
   const bool should_remap_stub_page = true;
+#elif defined(DART_HOST_OS_OHOS) && defined(DART_PRECOMPILED_RUNTIME)
+  const bool should_remap_stub_page = true;
 #else
   const bool should_remap_stub_page = false;  // No support for remapping.
 #endif
@@ -222,7 +224,7 @@ VirtualMemory* FfiCallbackMetadata::AllocateTrampolinePage() {
   }
 
   if (should_remap_stub_page) {
-#if defined(DART_HOST_OS_MACOS)
+#if defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)
     if (!stub_page_->DuplicateRX(new_page)) {
       delete new_page;
       return nullptr;

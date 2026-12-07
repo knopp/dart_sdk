@@ -33,6 +33,7 @@ platform_sources = [
   "syslog_android.cc",
   "syslog_fuchsia.cc",
   "syslog_linux.cc",
+  "syslog_ohos.cc",
   "syslog_macos.cc",
   "syslog_win.cc",
   "text_buffer.cc",
@@ -48,6 +49,7 @@ platform_sources = [
   "utils_android.cc",
   "utils_fuchsia.cc",
   "utils_linux.cc",
+  "utils_ohos.cc",
   "utils_macos.cc",
   "utils_win.cc",
 ]

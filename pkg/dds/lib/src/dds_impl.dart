@@ -75,7 +75,10 @@ class DartDevelopmentServiceImpl implements DartDevelopmentService {
     _streamManager = StreamManager(this);
     _packageUriConverter = PackageUriConverter(this);
     _dapHandler = DapHandler(this);
-    _authCode = _authCodesEnabled ? _makeAuthToken() : '';
+    _authCode =  _authCodesEnabled ? _makeAuthToken() : '';
+    //TODO 临时关闭
+    this._authCodesEnabled = false;
+    _authCode = "";//_authCodesEnabled ? _makeAuthToken() : '';
   }
 
   Future<void> startService() async {
@@ -553,7 +556,7 @@ class DartDevelopmentServiceImpl implements DartDevelopmentService {
 
   @override
   bool get authCodesEnabled => _authCodesEnabled;
-  final bool _authCodesEnabled;
+  bool _authCodesEnabled;
 
   bool get disableServiceOriginCheck => _disableServiceOriginCheck;
   String? get authCode => _authCode;

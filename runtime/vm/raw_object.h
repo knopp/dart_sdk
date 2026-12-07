@@ -10,6 +10,7 @@
 #endif
 
 #include "platform/assert.h"
+#include "platform/atomic_ref.h"
 #include "platform/thread_sanitizer.h"
 #include "vm/class_id.h"
 #include "vm/compiler/method_recognizer.h"
@@ -634,7 +635,7 @@ class UntaggedObject {
   }
   template <typename type, std::memory_order order>
   type LoadPointer(type const* addr) const {
-    return std::atomic_ref<type>(*const_cast<type*>(addr)).load(order);
+    return DART_ATOMIC_REF<type>(*const_cast<type*>(addr)).load(order);
   }
   template <typename type, typename compressed_type>
   type LoadCompressedPointer(compressed_type const* addr) const {
@@ -644,7 +645,7 @@ class UntaggedObject {
   template <typename type, typename compressed_type, std::memory_order order>
   type LoadCompressedPointer(compressed_type const* addr) const {
     compressed_type v =
-        std::atomic_ref<compressed_type>(*const_cast<compressed_type*>(addr))
+        DART_ATOMIC_REF<compressed_type>(*const_cast<compressed_type*>(addr))
             .load(order);
     return static_cast<type>(v.Decompress(heap_base()));
   }
@@ -669,7 +670,7 @@ class UntaggedObject {
   }
   template <typename type, std::memory_order order>
   void StorePointer(type const* addr, type value) {
-    std::atomic_ref<type>(*const_cast<type*>(addr)).store(value, order);
+    DART_ATOMIC_REF<type>(*const_cast<type*>(addr)).store(value, order);
     if (value.IsHeapObject()) {
       CheckHeapPointerStore(value, Thread::Current());
     }
@@ -684,7 +685,7 @@ class UntaggedObject {
   }
   template <typename type, typename compressed_type, std::memory_order order>
   void StoreCompressedPointer(compressed_type const* addr, type value) {
-    std::atomic_ref<compressed_type>(*const_cast<compressed_type*>(addr))
+    DART_ATOMIC_REF<compressed_type>(*const_cast<compressed_type*>(addr))
         .store(static_cast<compressed_type>(value), order);
     if (value.IsHeapObject()) {
       CheckHeapPointerStore(value, Thread::Current());
@@ -727,7 +728,7 @@ class UntaggedObject {
   }
   template <typename type, std::memory_order order, typename value_type = type>
   void StoreArrayPointer(type const* addr, value_type value) {
-    std::atomic_ref<type>(*const_cast<type*>(addr)).store(type(value), order);
+    DART_ATOMIC_REF<type>(*const_cast<type*>(addr)).store(type(value), order);
     if (value->IsHeapObject()) {
       CheckArrayPointerStore(addr, value, Thread::Current());
     }
@@ -750,7 +751,7 @@ class UntaggedObject {
   }
   template <typename type, typename compressed_type, std::memory_order order>
   void StoreCompressedArrayPointer(compressed_type const* addr, type value) {
-    std::atomic_ref<compressed_type>(*const_cast<compressed_type*>(addr))
+    DART_ATOMIC_REF<compressed_type>(*const_cast<compressed_type*>(addr))
         .store(static_cast<compressed_type>(value), order);
     if (value->IsHeapObject()) {
       CheckArrayPointerStore(addr, value, Thread::Current());
@@ -761,7 +762,7 @@ class UntaggedObject {
   void StoreCompressedArrayPointer(compressed_type const* addr,
                                    type value,
                                    Thread* thread) {
-    std::atomic_ref<compressed_type>(*const_cast<compressed_type*>(addr))
+    DART_ATOMIC_REF<compressed_type>(*const_cast<compressed_type*>(addr))
         .store(static_cast<compressed_type>(value), order);
     if (value->IsHeapObject()) {
       CheckArrayPointerStore(addr, value, thread);
@@ -783,7 +784,7 @@ class UntaggedObject {
             std::memory_order order = std::memory_order_relaxed>
   type ExchangeCompressedPointer(compressed_type const* addr, type value) {
     compressed_type previous_value =
-        std::atomic_ref<compressed_type>(*const_cast<compressed_type*>(addr))
+        DART_ATOMIC_REF<compressed_type>(*const_cast<compressed_type*>(addr))
             .exchange(static_cast<compressed_type>(value), order);
     if (value.IsHeapObject()) {
       CheckHeapPointerStore(value, Thread::Current());
@@ -796,7 +797,7 @@ class UntaggedObject {
   }
   template <std::memory_order order>
   SmiPtr LoadSmi(SmiPtr const* addr) const {
-    return std::atomic_ref<SmiPtr>(*const_cast<SmiPtr*>(addr)).load(order);
+    return DART_ATOMIC_REF<SmiPtr>(*const_cast<SmiPtr*>(addr)).load(order);
   }
   SmiPtr LoadCompressedSmi(CompressedSmiPtr const* addr) const {
     return static_cast<SmiPtr>(
@@ -805,7 +806,8 @@ class UntaggedObject {
   template <std::memory_order order>
   SmiPtr LoadCompressedSmi(CompressedSmiPtr const* addr) const {
     return static_cast<SmiPtr>(
-        std::atomic_ref<CompressedSmiPtr>(*const_cast<CompressedSmiPtr*>(addr))
+        DART_ATOMIC_REF<CompressedSmiPtr>(
+            *const_cast<CompressedSmiPtr*>(addr))
             .load(order)
             .DecompressSmi());
   }
@@ -818,14 +820,14 @@ class UntaggedObject {
   }
   template <typename type, std::memory_order order>
   void StoreSmi(type const* addr, type value) {
-    std::atomic_ref<type>(*const_cast<type*>(addr)).store(value, order);
+    DART_ATOMIC_REF<type>(*const_cast<type*>(addr)).store(value, order);
   }
   void StoreCompressedSmi(CompressedSmiPtr const* addr, SmiPtr value) {
     *const_cast<CompressedSmiPtr*>(addr) = value;
   }
   template <std::memory_order order>
   void StoreCompressedSmi(CompressedSmiPtr const* addr, SmiPtr value) {
-    std::atomic_ref<CompressedSmiPtr>(*const_cast<CompressedSmiPtr*>(addr))
+    DART_ATOMIC_REF<CompressedSmiPtr>(*const_cast<CompressedSmiPtr*>(addr))
         .store(static_cast<CompressedSmiPtr>(value), order);
   }
 

@@ -93,7 +93,7 @@ group("runtime") {
     ]
   }
 
-  if (is_linux || is_android) {
+  if (is_linux || is_android || is_ohos) {
     deps += [ "runtime/bin:abstract_socket_test" ]
   } else if (is_fuchsia) {
     deps += [ ":fuchsia_test_package" ]
@@ -123,7 +123,7 @@ group("runtime_precompiled") {
   if (is_linux) {
     deps += [ "runtime/bin:dartcliruntime" ]
   }
-  if (is_linux || is_android) {
+  if (is_linux || is_android || is_ohos) {
     deps += [ "runtime/bin:abstract_socket_test" ]
   }
   if (dart_dynamic_modules) {

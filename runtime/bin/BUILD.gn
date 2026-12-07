@@ -31,6 +31,17 @@ config("libdart_builtin_config") {
       "log",
     ]
   }
+
+  if (is_linux && is_ohos) {
+    is_linux = false
+  }
+
+  if(is_ohos && !is_win){
+      libs +=[
+        "hilog_ndk.z",
+        "hitrace_ndk.z"
+      ]
+  }
 }
 
 config("export_api_symbols") {
@@ -59,6 +70,9 @@ template("build_libdart_builtin") {
   source_set(target_name) {
     configs += [ "..:dart_config" ] + extra_configs
     public_configs = [ ":libdart_builtin_config" ]
+    if (is_mac) {
+      cflags_cc = [ "-Wno-deprecated-declarations" ]
+    }
     deps = []
     if (is_fuchsia) {
       deps += [ "$fuchsia_sdk/fidl/fuchsia.io" ]

@@ -50,6 +50,9 @@ int get _intPtrSize => (const [
   8, // windowsArm64,
   4, // windowsIA32,
   8, // windowsX64,
+  4, // ohosArm,
+  8, // ohosArm64,
+  8, // ohosX64,
 ])[_abi()];
 
 @pragma("vm:prefer-inline")

@@ -9,7 +9,7 @@
 // Declare the OS-specific types ahead of defining the generic class.
 #if defined(DART_HOST_OS_FUCHSIA)
 #include "bin/socket_base_fuchsia.h"
-#elif defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID)
+#elif defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_OHOS)
 #include "bin/socket_base_linux.h"
 #ifdef __BIONIC__
 // The Android standard library allows leading zeros in IPv4 adresses.
