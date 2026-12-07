@@ -4,6 +4,7 @@
 
 #include <setjmp.h>  // NOLINT
 #include <stdlib.h>
+#include "platform/atomic_ref.h"
 
 #include <bit>
 #include <cmath>
@@ -2625,7 +2626,7 @@ void Simulator::InterpretAMOSWAP(Instr instr) {
     Fault("Misaligned atomic memory operation");
   }
   memory_.FlushAddress(addr);
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   type desired = get_xreg(instr.rs2());
   type result = atomic.exchange(desired, instr.memory_order());
   set_xreg(instr.rd(), sign_extend(result));
@@ -2638,7 +2639,7 @@ void Simulator::InterpretAMOADD(Instr instr) {
     Fault("Misaligned atomic memory operation");
   }
   memory_.FlushAddress(addr);
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   type arg = get_xreg(instr.rs2());
   type result = atomic.fetch_add(arg, instr.memory_order());
   set_xreg(instr.rd(), sign_extend(result));
@@ -2651,7 +2652,7 @@ void Simulator::InterpretAMOXOR(Instr instr) {
     Fault("Misaligned atomic memory operation");
   }
   memory_.FlushAddress(addr);
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   type arg = get_xreg(instr.rs2());
   type result = atomic.fetch_xor(arg, instr.memory_order());
   set_xreg(instr.rd(), sign_extend(result));
@@ -2664,7 +2665,7 @@ void Simulator::InterpretAMOAND(Instr instr) {
     Fault("Misaligned atomic memory operation");
   }
   memory_.FlushAddress(addr);
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   type arg = get_xreg(instr.rs2());
   type result = atomic.fetch_and(arg, instr.memory_order());
   set_xreg(instr.rd(), sign_extend(result));
@@ -2677,7 +2678,7 @@ void Simulator::InterpretAMOOR(Instr instr) {
     Fault("Misaligned atomic memory operation");
   }
   memory_.FlushAddress(addr);
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   type arg = get_xreg(instr.rs2());
   type result = atomic.fetch_or(arg, instr.memory_order());
   set_xreg(instr.rd(), sign_extend(result));
@@ -2691,7 +2692,7 @@ void Simulator::InterpretAMOMIN(Instr instr) {
   }
   memory_.FlushAddress(addr);
   // TODO(c++26): fetch_max
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   type expected = atomic.load(std::memory_order_relaxed);
   type compare = get_xreg(instr.rs2());
   type desired;
@@ -2710,7 +2711,7 @@ void Simulator::InterpretAMOMAX(Instr instr) {
   }
   memory_.FlushAddress(addr);
   // TODO(c++26): fetch_max
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   type expected = atomic.load(std::memory_order_relaxed);
   type compare = get_xreg(instr.rs2());
   type desired;
@@ -2728,7 +2729,7 @@ void Simulator::InterpretLOADORDERED(Instr instr) {
     Fault("Misaligned atomic memory operation");
   }
   memory_.FlushAddress(addr);
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   type value = atomic.load(instr.memory_order());
   set_xreg(instr.rd(), sign_extend(value));
 }
@@ -2741,7 +2742,7 @@ void Simulator::InterpretSTOREORDERED(Instr instr) {
   }
   memory_.FlushAddress(addr);
   type value = get_xreg(instr.rs2());
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   atomic.store(value, instr.memory_order());
 }
 
@@ -2753,7 +2754,7 @@ void Simulator::InterpretAMOCAS(Instr instr) {
   }
   type expected = get_xreg(instr.rd());
   type desired = get_xreg(instr.rs2());
-  std::atomic_ref<type> atomic(*reinterpret_cast<type*>(addr));
+  DART_ATOMIC_REF<type> atomic(*reinterpret_cast<type*>(addr));
   atomic.compare_exchange_weak(expected, desired, instr.memory_order());
   set_xreg(instr.rd(), expected);
 }

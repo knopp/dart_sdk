@@ -148,8 +148,8 @@ template <RegExpBytecodeOperandType OperandType, typename T>
 auto RegExpBytecodeWriter::GetCheckedBasicOperandValue(T value) {
   static_assert(RegExpOperandTypeTraits<OperandType>::kIsBasic);
   using Traits = RegExpOperandTypeTraits<OperandType>;
-  using EnumOrCType = Traits::kCType;
-  using CType = get_underlying_or_self<EnumOrCType>::type;
+  using EnumOrCType = typename Traits::kCType;
+  using CType = typename get_underlying_or_self<EnumOrCType>::type;
   if constexpr (std::is_enum_v<EnumOrCType>) {
     static_assert(std::is_same_v<T, EnumOrCType>);
   } else {

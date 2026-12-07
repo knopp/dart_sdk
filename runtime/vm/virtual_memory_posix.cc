@@ -4,18 +4,21 @@
 
 #include "vm/globals.h"
 #if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) ||            \
-    defined(DART_HOST_OS_MACOS)
+    defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)
 
 #include "vm/virtual_memory.h"
+#include "vm/os_thread.h"
+#include "vm/stub_code.h"
 
 #include <errno.h>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
 #include <sys/prctl.h>
 #include <sys/sysinfo.h>
 #endif
@@ -50,6 +53,9 @@
 #include "vm/profiler.h"
 #include "vm/thread.h"
 #include "vm/virtual_memory_compressed.h"
+#ifdef DART_HOST_OS_OHOS
+#include "vm/platform_ohos_restrace.h"
+#endif
 
 namespace dart {
 
@@ -63,6 +69,10 @@ DECLARE_FLAG(bool, write_protect_code);
 #if defined(DART_TARGET_OS_LINUX)
 DECLARE_FLAG(bool, generate_perf_events_symbols);
 DECLARE_FLAG(bool, generate_perf_jitdump);
+#endif
+
+#if defined(DART_HOST_OS_OHOS)
+static Mutex prctl_lock_;
 #endif
 
 size_t VirtualMemory::page_size_ = 0;
@@ -160,6 +170,9 @@ static void* GenericMapAligned(void* hint,
 
   Unmap(base, aligned_base);
   Unmap(aligned_base + size, base + allocated_size);
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE(reinterpret_cast<void*>(aligned_base), size);
+#endif
   return reinterpret_cast<void*>(aligned_base);
 }
 
@@ -708,8 +721,23 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   if (is_executable) {
     hint = reinterpret_cast<void*>(&Dart_Initialize);
   }
+
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    MutexLocker ml(&prctl_lock_);
+    prctl(PRCTL_SET_JITFORT, 0, 0);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
+
   void* address =
       GenericMapAligned(hint, prot, size, alignment, allocated_size, map_flags);
+
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    prctl(PRCTL_SET_JITFORT, 0, 1);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
+
 #if defined(DART_HOST_OS_LINUX)
   // On WSL 1 trying to allocate memory close to the binary by supplying a hint
   // fails with ENOMEM for unclear reason. Some reports suggest that this might
@@ -718,8 +746,21 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   // hint.
   if (address == nullptr && hint != nullptr &&
       Utils::IsWindowsSubsystemForLinux()) {
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    MutexLocker ml(&prctl_lock_);
+    prctl(PRCTL_SET_JITFORT, 0, 0);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
+
     address = GenericMapAligned(nullptr, prot, size, alignment, allocated_size,
                                 map_flags);
+
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    prctl(PRCTL_SET_JITFORT, 0, 1);
+  }
+#endif // defined(DART_HOST_OS_OHOS)
   }
 #endif
   if (address == nullptr) {
@@ -755,7 +796,7 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   }
 #endif  // defined(DART_ENABLE_RX_WORKAROUNDS)
 
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
   // PR_SET_VMA was only added to mainline Linux in 5.17, and some versions of
   // the Android NDK have incorrect headers, so we manually define it if absent.
 #if !defined(PR_SET_VMA)
@@ -810,6 +851,9 @@ bool VirtualMemory::Commit(void* address, intptr_t size, const char* name) {
 #if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
   prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, address, size, name);
 #endif
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE(address, size);
+#endif
   return true;
 }
 
@@ -828,6 +872,9 @@ void VirtualMemory::Decommit(void* address, intptr_t size) {
   }
 #if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
   prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, address, size, nullptr);
+#endif
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE_FREE_REGION(address, size);
 #endif
   Uncharge(size);
 }
@@ -849,6 +896,9 @@ VirtualMemory::~VirtualMemory() {
     if (!reserved_only_) {
       Uncharge(region_.size());
     }
+#if defined(DART_HOST_OS_OHOS)
+    OH_RESTRACE_FREE_REGION(reserved_.pointer(), reserved_.size());
+#endif
   }
 }
 
@@ -856,6 +906,9 @@ bool VirtualMemory::FreeSubSegment(void* address, intptr_t size) {
   const uword start = reinterpret_cast<uword>(address);
   Unmap(start, start + size);
   Uncharge(size);
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE_FREE_REGION(address, size);
+#endif
   return true;
 }
 
@@ -886,10 +939,21 @@ int VirtualMemory::TryProtect(void* address, intptr_t size, Protection mode) {
   uword end_address = start_address + size;
   uword page_address = Utils::RoundDown(start_address, PageSize());
   const int prot = ProtectionToProt(mode);
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    MutexLocker ml(&prctl_lock_);
+    prctl(PRCTL_SET_JITFORT, 0, 0);
+  }
+#endif  // defined(DART_HOST_OS_OHOS)
   if (mprotect(reinterpret_cast<void*>(page_address),
                end_address - page_address, prot) != 0) {
     return errno;
   }
+#if defined(DART_HOST_OS_OHOS)
+  if (prot & PROT_EXEC) {
+    prctl(PRCTL_SET_JITFORT, 0, 1);
+  }
+#endif  // defined(DART_HOST_OS_OHOS)
   return 0;
 }
 
@@ -920,6 +984,10 @@ void VirtualMemory::DontNeed(void* address, intptr_t size) {
     FATAL("madvise failed: %d (%s)", error,
           Utils::StrError(error, error_buf, kBufferSize));
   }
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE_FREE_REGION(reinterpret_cast<void*>(page_address),
+                          end_address - page_address);
+#endif
 }
 
 #if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
@@ -982,9 +1050,46 @@ bool VirtualMemory::DuplicateRX(VirtualMemory* target) {
   ASSERT_EQUAL(max_protection & read_execute, read_execute);
   return true;
 }
-#endif  // defined(DART_HOST_OS_MACOS)
+#elif defined(DART_HOST_OS_OHOS)
+bool VirtualMemory::DuplicateRX(VirtualMemory* target) {
+  const intptr_t aligned_size = Utils::RoundUp(size(), PageSize());
+  ASSERT_LESS_OR_EQUAL(aligned_size, target->size());
+
+  const Code& trampoline_code = StubCode::FfiCallbackTrampoline();
+  const uword code_start = trampoline_code.EntryPoint();
+
+  Dl_info info;
+  int dladdr_result = dladdr(reinterpret_cast<void *>(code_start), &info);
+  if (!dladdr_result) {
+    FATAL("error: cann't find that symbol by dladdr");
+  }
+  int trampoline_code_fd = open(info.dli_fname, O_RDONLY);
+  if (trampoline_code_fd == -1) {
+    FATAL("error:  Open file failed, %s \n ", info.dli_fname);
+  }
+  int offset = code_start - (uintptr_t)(info.dli_fbase);
+  const intptr_t aligned_offset = Utils::RoundDown(offset, PageSize());
+  void* result = mmap(
+    target->address(),
+    aligned_size,
+    PROT_READ | PROT_EXEC,
+    MAP_PRIVATE | MAP_FIXED,
+    trampoline_code_fd,
+    aligned_offset);
+
+  close(trampoline_code_fd);
+
+  int error = errno;
+  if ((result == MAP_FAILED) && (error != ENOMEM)) {
+    const int kBufferSize = 1024;
+    char error_buf[kBufferSize];
+    FATAL("mmap failed: %d (%s)", error, Utils::StrError(error, error_buf, kBufferSize));
+  }
+  return true;
+}
+#endif  // defined(DART_HOST_OS_OHOS)
 
 }  // namespace dart
 
 #endif  // defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) ||     \
-        // defined(DART_HOST_OS_MACOS)
+        // defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)

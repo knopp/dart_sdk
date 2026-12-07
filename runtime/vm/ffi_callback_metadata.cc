@@ -264,7 +264,8 @@ VirtualMemory* FfiCallbackMetadata::AllocateTrampolinePageImpl() {
     return nullptr;
   }
 
-#if defined(DART_HOST_OS_MACOS) && defined(DART_PRECOMPILED_RUNTIME)
+#if (defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)) && \
+    defined(DART_PRECOMPILED_RUNTIME)
   if (!stub_page_->DuplicateRX(new_page)) {
     delete new_page;
     return nullptr;

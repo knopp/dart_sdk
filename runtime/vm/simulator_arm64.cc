@@ -4,6 +4,7 @@
 
 #include <setjmp.h>  // NOLINT
 #include <stdlib.h>
+#include "platform/atomic_ref.h"
 
 #include "vm/globals.h"
 #if defined(TARGET_ARCH_ARM64)
@@ -2610,7 +2611,7 @@ void Simulator::DecodeAtomicMemory(Instr* instr) {
 
   if (size == 3) {
     uint64_t in = get_register(rs, R31IsZR);
-    auto addr = std::atomic_ref(
+    auto addr = DART_ATOMIC_REF(
         *reinterpret_cast<uint64_t*>(get_register(rn, R31IsSP)));
     uint64_t out;
     switch (opc) {
@@ -2627,7 +2628,7 @@ void Simulator::DecodeAtomicMemory(Instr* instr) {
   } else if (size == 2) {
     ASSERT(size == 2);
     uint32_t in = get_wregister(rs, R31IsZR);
-    auto addr = std::atomic_ref(
+    auto addr = DART_ATOMIC_REF(
         *reinterpret_cast<uint32_t*>(get_register(rn, R31IsSP)));
     uint32_t out;
     switch (opc) {

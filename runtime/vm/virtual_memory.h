@@ -131,9 +131,9 @@ class VirtualMemory {
   // Assumes
   //   * `this` has RX protection and is codesigned.
   //   * `target` has RW protection, and is at least as large as `this`.
-#if defined(DART_HOST_OS_MACOS)
+#if defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)
   bool DuplicateRX(VirtualMemory* target);
-#endif  // defined(DART_HOST_OS_MACOS)
+#endif  // defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)
 
 #if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX)
   // Maps [file_offset, file_offset + size) from |fd| privately at |address|,

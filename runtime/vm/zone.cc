@@ -15,6 +15,10 @@
 #include "vm/os.h"
 #include "vm/virtual_memory.h"
 
+#if defined(DART_HOST_OS_OHOS)
+#include "vm/platform_ohos_restrace.h"
+#endif
+
 namespace dart {
 
 RelaxedAtomic<intptr_t> Zone::total_size_ = {0};
@@ -96,6 +100,9 @@ Zone::Segment* Zone::Segment::New(intptr_t size, Zone::Segment* next) {
     Dart::PropagateOOM();
   }
   Segment* result = reinterpret_cast<Segment*>(memory->start());
+#if defined(DART_HOST_OS_OHOS)
+  OH_RESTRACE(reinterpret_cast<void*>(result), size);
+#endif
 #ifdef DEBUG
   // Zap the entire allocated segment (including the header).
   ASAN_UNPOISON(reinterpret_cast<void*>(result), size);
@@ -123,6 +130,10 @@ void Zone::Segment::DeleteSegmentList(Segment* head) {
     memset(reinterpret_cast<void*>(current), kZapDeletedByte, current->size());
 #endif
     LSAN_UNREGISTER_ROOT_REGION(current, sizeof(*current));
+
+#if defined(DART_HOST_OS_OHOS)
+    OH_RESTRACE_FREE_REGION(reinterpret_cast<void*>(current), size);
+#endif
 
     if (size == kSegmentSize) {
       MutexLocker ml(segment_cache_mutex);

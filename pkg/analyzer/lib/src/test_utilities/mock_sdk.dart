@@ -1051,6 +1051,9 @@ final class Double implements _NativeDouble {
   Abi.androidIA32: Int32(),
   Abi.androidX64: Int64(),
   Abi.androidRiscv64: Int64(),
+  Abi.ohosArm: Int32(),
+  Abi.ohosArm64: Int64(),
+  Abi.ohosX64: Int64(),
   Abi.fuchsiaArm64: Int64(),
   Abi.fuchsiaX64: Int64(),
   Abi.fuchsiaRiscv64: Int64(),
@@ -1295,6 +1298,8 @@ class Abi {
   static const linuxX64 = _linuxX64;
 
   static const macosX64 = _macosX64;
+  static const ohosArm = _ohosArm;
+  static const ohosArm64 = _ohosArm64;
 
   static const _androidArm = Abi._(_Architecture.arm, _OS.android);
 
@@ -1305,6 +1310,8 @@ class Abi {
   static const _linuxX64 = Abi._(_Architecture.x64, _OS.linux);
 
   static const _macosX64 = Abi._(_Architecture.x64, _OS.macos);
+  static const _ohosArm = Abi._(_Architecture.arm, _OS.ohos);
+  static const _ohosArm64 = Abi._(_Architecture.arm64, _OS.ohos);
 
   final _OS _os;
 
@@ -1315,7 +1322,7 @@ class Abi {
 
 enum _Architecture { arm, arm64, ia32, x64 }
 
-enum _OS { android, fuchsia, ios, linux, macos, windows }
+enum _OS { android, ohos, fuchsia, ios, linux, macos, windows }
 
 @Since('2.16')
 base class AbiSpecificInteger implements SizedNativeType {
