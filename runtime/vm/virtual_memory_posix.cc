@@ -45,7 +45,8 @@
 #include "vm/heap/pages.h"
 #include "vm/isolate.h"
 #include "vm/virtual_memory_compressed.h"
-#ifdef DART_HOST_OS_OHOS
+#if defined(DART_HOST_OS_OHOS)
+#include <link.h>
 #include "vm/platform_ohos_restrace.h"
 #endif
 
@@ -682,21 +683,8 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   // hint.
   if (address == nullptr && hint != nullptr &&
       Utils::IsWindowsSubsystemForLinux()) {
-#if defined(DART_HOST_OS_OHOS)
-  if (prot & PROT_EXEC) {
-    MutexLocker ml(&prctl_lock_);
-    prctl(PRCTL_SET_JITFORT, 0, 0);
-  }
-#endif // defined(DART_HOST_OS_OHOS)
-
     address = GenericMapAligned(nullptr, prot, size, alignment, allocated_size,
                                 map_flags);
-
-#if defined(DART_HOST_OS_OHOS)
-  if (prot & PROT_EXEC) {
-    prctl(PRCTL_SET_JITFORT, 0, 1);
-  }
-#endif // defined(DART_HOST_OS_OHOS)
   }
 #endif
   if (address == nullptr) {
@@ -942,36 +930,53 @@ bool VirtualMemory::DuplicateRX(VirtualMemory* target) {
   const intptr_t aligned_size = Utils::RoundUp(size(), PageSize());
   ASSERT_LESS_OR_EQUAL(aligned_size, target->size());
 
-  const Code& trampoline_code = StubCode::FfiCallbackTrampoline();
-  const uword code_start = trampoline_code.EntryPoint();
-
+  const uword source_addr = start();
   Dl_info info;
-  int dladdr_result = dladdr(reinterpret_cast<void *>(code_start), &info);
-  if (!dladdr_result) {
-    FATAL("error: cann't find that symbol by dladdr");
-  }
-  int trampoline_code_fd = open(info.dli_fname, O_RDONLY);
-  if (trampoline_code_fd == -1) {
-    FATAL("error:  Open file failed, %s \n ", info.dli_fname);
-  }
-  int offset = code_start - (uintptr_t)(info.dli_fbase);
-  const intptr_t aligned_offset = Utils::RoundDown(offset, PageSize());
-  void* result = mmap(
-    target->address(),
-    aligned_size,
-    PROT_READ | PROT_EXEC,
-    MAP_PRIVATE | MAP_FIXED,
-    trampoline_code_fd,
-    aligned_offset);
+  if (dladdr(reinterpret_cast<void*>(source_addr), &info) != 0 &&
+      info.dli_fname != nullptr) {
+    const uintptr_t dso_base = reinterpret_cast<uintptr_t>(info.dli_fbase);
+    const uintptr_t rel_vaddr = source_addr - dso_base;
+    off_t file_offset = static_cast<off_t>(rel_vaddr);
 
-  close(trampoline_code_fd);
+    // Find the exact file offset from the ELF PT_LOAD segment containing
+    // rel_vaddr (needed when p_vaddr != p_offset, e.g. .text in PIE binaries).
+    const ElfW(Ehdr)* ehdr = reinterpret_cast<const ElfW(Ehdr)*>(dso_base);
+    if (ehdr->e_ident[EI_MAG0] == ELFMAG0 &&
+        ehdr->e_ident[EI_MAG1] == ELFMAG1 &&
+        ehdr->e_ident[EI_MAG2] == ELFMAG2 &&
+        ehdr->e_ident[EI_MAG3] == ELFMAG3) {
+      const ElfW(Phdr)* phdrs =
+          reinterpret_cast<const ElfW(Phdr)*>(dso_base + ehdr->e_phoff);
+      for (int i = 0; i < ehdr->e_phnum; ++i) {
+        const ElfW(Phdr)& phdr = phdrs[i];
+        if (phdr.p_type == PT_LOAD && rel_vaddr >= phdr.p_vaddr &&
+            rel_vaddr < phdr.p_vaddr + phdr.p_filesz) {
+          file_offset =
+              static_cast<off_t>(rel_vaddr - phdr.p_vaddr + phdr.p_offset);
+          break;
+        }
+      }
+    }
 
-  int error = errno;
-  if ((result == MAP_FAILED) && (error != ENOMEM)) {
-    const int kBufferSize = 1024;
-    char error_buf[kBufferSize];
-    FATAL("mmap failed: %d (%s)", error, Utils::StrError(error, error_buf, kBufferSize));
+    int fd = open(info.dli_fname, O_RDONLY);
+    if (fd == -1) {
+      return false;
+    }
+    const off_t aligned_offset = Utils::RoundDown(file_offset, PageSize());
+    void* result = mmap(target->address(), aligned_size, PROT_READ | PROT_EXEC,
+                        MAP_PRIVATE | MAP_FIXED, fd, aligned_offset);
+    close(fd);
+    if (result == MAP_FAILED) {
+      return false;
+    }
+    return true;
   }
+
+  // Fallback for JIT/anonymous RX memory (not backed by an ELF file).
+  // Only protect the duplicated RX prefix (aligned_size); the remainder of
+  // target may be used for writable metadata (e.g. FfiCallbackMetadata).
+  memcpy(target->address(), address(), size());
+  VirtualMemory::Protect(target->address(), aligned_size, kReadExecute);
   return true;
 }
 #endif  // defined(DART_HOST_OS_OHOS)

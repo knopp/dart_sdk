@@ -445,7 +445,7 @@ abstract class _FileSystemWatcher {
   /// Singleton [_FileSystemWatcher] which takes care of watching file system.
   static _FileSystemWatcher _watcher = () {
     if (isSupported) {
-      if (Platform.isLinux || Platform.isAndroid) {
+      if (Platform.isLinux || Platform.isAndroid || Platform.isOhos) {
         return _InotifyFileSystemWatcher();
       }
 
