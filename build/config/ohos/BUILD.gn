@@ -24,3 +24,11 @@ config("executable_config") {
   cflags = [ "-fPIE" ]
   ldflags = [ "-pie" ]
 }
+
+config("zlib_config") {
+  libs = [ "z" ]
+}
+
+group("zlib") {
+  public_configs = [ ":zlib_config" ]
+}

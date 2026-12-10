@@ -19,6 +19,13 @@ import("io_impl_sources.gni")
 import("io_sources.gni")
 import("native_assets_impl_sources.gni")
 
+if (is_ohos) {
+  # Avoid forking zlib for OHOS build
+  _zlib_dep = "//build/config/ohos:zlib"
+} else {
+  _zlib_dep = "//third_party/zlib"
+}
+
 config("libdart_builtin_config") {
   if (is_win) {
     libs = [ "bcrypt.lib" ]
@@ -36,11 +43,11 @@ config("libdart_builtin_config") {
     is_linux = false
   }
 
-  if(is_ohos && !is_win){
-      libs +=[
-        "hilog_ndk.z",
-        "hitrace_ndk.z"
-      ]
+  if (is_ohos && !is_win) {
+    libs += [
+      "hilog_ndk.z",
+      "hitrace_ndk.z",
+    ]
   }
 }
 
@@ -278,7 +285,7 @@ template("build_gen_snapshot") {
                  "..:dart_precompiler_config",
                ] + extra_configs
 
-    deps = [ "//third_party/zlib" ]
+    deps = [ _zlib_dep ]
 
     if (is_fuchsia) {
       deps += [ "$fuchsia_sdk/pkg/fdio" ]
@@ -460,7 +467,7 @@ template("build_gen_snapshot_dart_io") {
                  "..:dart_precompiler_config",
                ] + extra_configs
 
-    deps = [ "//third_party/zlib" ]
+    deps = [ _zlib_dep ]
 
     if (is_fuchsia) {
       deps += [ "$fuchsia_sdk/fidl/fuchsia.io:fuchsia.io_cpp" ]
@@ -566,7 +573,7 @@ template("dart_io") {
     public_configs = [ "..:dart_public_config" ]
 
     defines = []
-    deps = [ "//third_party/zlib" ] + extra_deps
+    deps = [ _zlib_dep ] + extra_deps
     if (is_mac || is_ios) {
       frameworks = [
         "CoreFoundation.framework",
@@ -877,7 +884,7 @@ template("dart_executable") {
       ":icudtl_cc",
       "//third_party/boringssl",
       "//third_party/icu:icuuc",
-      "//third_party/zlib",
+      _zlib_dep,
     ]
     if (is_fuchsia) {
       deps += [ "$fuchsia_sdk/pkg/fdio" ]
@@ -1224,7 +1231,7 @@ executable("run_vm_tests") {
     ":run_vm_tests_set",
     "..:libdart_precompiler_testing",
     "//third_party/boringssl",  # for secure_socket_utils_test
-    "//third_party/zlib",
+    _zlib_dep,
   ]
   if (dart_support_perfetto) {
     deps += [ "//third_party/perfetto:libprotozero" ]  # for timeline_test
