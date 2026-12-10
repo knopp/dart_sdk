@@ -7,7 +7,11 @@
 #include "platform/allocation.h"
 #include "platform/assert.h"
 #include "platform/globals.h"
+#if defined(DART_HOST_OS_OHOS)
+#include <zlib.h>
+#else
 #include "zlib/zlib.h"
+#endif
 
 namespace dart {
 namespace bin {

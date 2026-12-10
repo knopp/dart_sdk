@@ -1,0 +1,29 @@
+# Copyright 2026 The Dart project authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+import("//build/toolchain/ohos/ohos_toolchain.gni")
+import("//build/toolchain/toolchain_suite.gni")
+
+template("ohos_toolchain_suite") {
+  toolchain_suite(target_name) {
+    toolchain_template = "ohos_toolchain"
+    forward_variables_from(invoker, "*")
+  }
+}
+
+ohos_toolchain_suite("clang_x86") {
+  toolchain_cpu = "x86"
+}
+
+ohos_toolchain_suite("clang_arm") {
+  toolchain_cpu = "arm"
+}
+
+ohos_toolchain_suite("clang_x64") {
+  toolchain_cpu = "x64"
+}
+
+ohos_toolchain_suite("clang_arm64") {
+  toolchain_cpu = "arm64"
+}

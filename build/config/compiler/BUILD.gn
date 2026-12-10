@@ -154,6 +154,9 @@ config("compiler") {
       cflags += [ "-fsanitize=hwaddress" ]
       ldflags += [ "-fsanitize=hwaddress" ]
     }
+    if (is_hwasan) {
+      cflags += [ "-fsanitize=hwaddress", "-fno-emulated-tls", "-mllvm", "-hwasan-globals=0", "-fno-omit-frame-pointer" ]
+    }
     if (is_lsan) {
       cflags += [ "-fsanitize=leak" ]
       ldflags += [ "-fsanitize=leak" ]
@@ -305,7 +308,7 @@ config("compiler") {
 
   # Linux/Android common flags setup.
   # ---------------------------------
-  if (is_linux || is_android) {
+  if (is_linux || is_android || is_ohos) {
     ldflags += [
       "-Wl,-z,noexecstack",
       "-Wl,-z,now",
@@ -314,7 +317,7 @@ config("compiler") {
     ]
   }
 
-  if (is_android || is_linux || is_mac || is_ios || is_fuchsia) {
+  if (is_android || is_linux || is_mac || is_ios || is_fuchsia || is_ohos) {
     if (is_shared_library) {
       cflags += [ "-fPIC" ]
       ldflags += [ "-fPIC" ]
@@ -406,6 +409,28 @@ config("compiler") {
 
   # Android-specific flags setup.
   # -----------------------------
+  if (is_ohos) {
+    cflags += [
+      "-pthread",
+      "-DBORINGSSL_CLANG_SUPPORTS_DOT_ARCH",
+    ]
+    ldflags += [ "-pthread" ]
+    defines += [ "__OHOS__" ]
+    if (current_cpu == "x86") {
+      cflags += [ "--target=x86-linux-ohos" ]
+      ldflags += [ "--target=x86-linux-ohos" ]
+    } else if (current_cpu == "x64") {
+      cflags += [ "--target=x86_64-linux-ohos" ]
+      ldflags += [ "--target=x86_64-linux-ohos" ]
+    } else if (current_cpu == "arm") {
+      cflags += [ "--target=arm-linux-ohos" ]
+      ldflags += [ "--target=arm-linux-ohos" ]
+    } else if (current_cpu == "arm64") {
+      cflags += [ "--target=aarch64-linux-ohos" ]
+      ldflags += [ "--target=aarch64-linux-ohos" ]
+    }
+  }
+
   if (is_android) {
     cflags += [
       "-ffunction-sections",
@@ -625,6 +650,11 @@ config("runtime_library") {
       "dl",
       "pthread",
     ]
+  } else if (is_ohos) {
+    libs += [
+      "dl",
+      "pthread",
+    ]
   } else if (is_android) {
     # Android standard library setup.
 
@@ -726,7 +756,7 @@ if (is_win) {
 
   # The Raspberry Pi 1 toolchain enables this warning, but Dart doesn't build
   # cleanly with it.
-  if (is_linux && !is_clang && current_cpu == "arm" && arm_version == 6) {
+  if ((is_linux || is_ohos) && !is_clang && current_cpu == "arm" && arm_version == 6) {
     default_warning_flags += [ "-Wno-type-limits" ]
   }
 

@@ -117,7 +117,7 @@ declare_args() {
 
   # Set to true when compiling with the Clang compiler. Typically this is used
   # to configure warnings.
-  is_clang = current_os == "mac" || current_os == "linux"
+  is_clang = current_os == "mac" || current_os == "linux" || current_os == "ohos"
 
   # Compile for Address Sanitizer to find memory bugs.
   is_asan = false
@@ -177,6 +177,7 @@ if (current_os == "win") {
   is_linux = false
   is_mac = false
   is_nacl = false
+  is_ohos = false
   is_posix = false
   is_watchos = false
   is_win = true
@@ -188,6 +189,7 @@ if (current_os == "win") {
   is_linux = false
   is_mac = true
   is_nacl = false
+  is_ohos = false
   is_posix = true
   is_watchos = false
   is_win = false
@@ -199,6 +201,19 @@ if (current_os == "win") {
   is_linux = false
   is_mac = false
   is_nacl = false
+  is_ohos = false
+  is_posix = true
+  is_watchos = false
+  is_win = false
+} else if (current_os == "ohos") {
+  is_android = false
+  is_chromeos = false
+  is_fuchsia = false
+  is_ios = false
+  is_linux = false
+  is_mac = false
+  is_nacl = false
+  is_ohos = true
   is_posix = true
   is_watchos = false
   is_win = false
@@ -210,6 +225,7 @@ if (current_os == "win") {
   is_linux = true
   is_mac = false
   is_nacl = false
+  is_ohos = false
   is_posix = true
   is_watchos = false
   is_win = false
@@ -221,6 +237,7 @@ if (current_os == "win") {
   is_linux = false
   is_mac = false
   is_nacl = false
+  is_ohos = false
   is_posix = true
   is_watchos = false
   is_win = false
@@ -232,6 +249,7 @@ if (current_os == "win") {
   is_linux = false
   is_mac = false
   is_nacl = false
+  is_ohos = false
   is_posix = true
   is_watchos = false
   is_win = false
@@ -248,6 +266,7 @@ if (current_os == "win") {
   is_linux = false
   is_mac = false
   is_nacl = false
+  is_ohos = false
   is_posix = true
   is_watchos = true
   is_win = false
@@ -259,7 +278,7 @@ if (current_os == "win") {
 
 use_flutter_cxx =
     is_clang && (((is_asan || is_ubsan) && is_mac) || is_msan || is_tsan ||
-                 is_ios || is_android || current_cpu == "arm64e")
+                 is_ios || is_android || is_ohos || current_cpu == "arm64e")
 
 using_sanitizer = !is_win && (is_asan || is_hwasan || is_lsan || is_msan ||
                               is_tsan || is_ubsan)
@@ -335,6 +354,8 @@ if (is_linux) {
   _native_compiler_configs += [ "//build/config/ios:sdk" ]
 } else if (is_android) {
   _native_compiler_configs += [ "//build/config/android:sdk" ]
+} else if (is_ohos) {
+  _native_compiler_configs += [ "//build/config/ohos:sdk" ]
 }
 
 if (is_clang) {
@@ -393,6 +414,11 @@ if (is_win) {
   _executable_configs += [
     "//build/config/gcc:executable_ldconfig",
     "//build/config/android:executable_config",
+  ]
+} else if (is_ohos) {
+  _executable_configs += [
+    "//build/config/gcc:executable_ldconfig",
+    "//build/config/ohos:executable_config",
   ]
 }
 set_defaults("executable") {
@@ -461,6 +487,19 @@ if (is_win) {
   } else {
     set_default_toolchain("//build/toolchain/android:$current_cpu")
   }
+} else if (is_ohos) {
+  if (host_os == "linux") {
+    if (host_cpu == "x86" || host_cpu == "x64") {
+      host_toolchain = "//build/toolchain/linux:clang_$host_cpu"
+    } else {
+      host_toolchain = "//build/toolchain/linux:$host_cpu"
+    }
+  } else if (host_os == "mac") {
+    host_toolchain = "//build/toolchain/mac:clang_$host_cpu"
+  } else {
+    assert(false, "Unknown host for ohos cross compile")
+  }
+  set_default_toolchain("//build/toolchain/ohos:clang_$current_cpu")
 } else if (is_linux) {
   if (is_clang) {
     host_toolchain = "//build/toolchain/linux:clang_$host_cpu"

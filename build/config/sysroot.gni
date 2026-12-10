@@ -15,7 +15,7 @@ declare_args() {
   dart_sysroot = ""
 }
 
-if (is_linux) {
+if (is_linux || is_ohos) {
   if (dart_sysroot == "alpine") {
     if (current_cpu == "x86") {
       target_sysroot =
@@ -61,6 +61,9 @@ if ((current_toolchain == host_toolchain ||
 } else if (is_android) {
   import("//build/config/android/config.gni")
   sysroot = rebase_path("$android_toolchain_root/sysroot", root_build_dir)
+} else if (is_ohos) {
+  import("//build/config/ohos/config.gni")
+  sysroot = rebase_path(ohos_sysroot, root_build_dir)
 } else if (is_mac) {
   import("//build/config/mac/mac_sdk.gni")
   sysroot = mac_sdk_path

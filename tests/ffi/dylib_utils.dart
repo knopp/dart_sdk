@@ -8,7 +8,10 @@ import 'dart:io' show Platform;
 import 'package:ffi/ffi.dart';
 
 final _dylibExtension = () {
-  if (Platform.isLinux || Platform.isAndroid || Platform.isFuchsia)
+  if (Platform.isLinux ||
+      Platform.isAndroid ||
+      Platform.isFuchsia ||
+      Platform.isOhos)
     return '.so';
   if (Platform.isMacOS) return '.dylib';
   if (Platform.isWindows) return '.dll';
@@ -47,7 +50,10 @@ external Pointer<Void> dlopen(Pointer<Char> file, int mode);
 
 /// Returns dylib
 Object dlopenGlobalPlatformSpecific(String name, {String? path}) {
-  if (Platform.isLinux || Platform.isAndroid || Platform.isFuchsia) {
+  if (Platform.isLinux ||
+      Platform.isAndroid ||
+      Platform.isFuchsia ||
+      Platform.isOhos) {
     // TODO(https://dartbug.com/50105): enable dlopen global via package:ffi.
     return using((arena) {
       final dylibHandle = dlopen(

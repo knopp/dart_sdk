@@ -31,6 +31,15 @@ class Abi {
   /// The application binary interface for Android on 64-bit RISC-V.
   static const androidRiscv64 = _androidRiscv64;
 
+  /// The application binary interface for Ohos on the Arm architecture.
+  static const ohosArm = _ohosArm;
+
+  /// The application binary interface for Ohos on the Arm64 architecture.
+  static const ohosArm64 = _ohosArm64;
+
+  /// The application binary interface for Ohos on the X64 architecture.
+  static const ohosX64 = _ohosX64;
+
   /// The application binary interface for Fuchsia on the Arm64 architecture.
   static const fuchsiaArm64 = _fuchsiaArm64;
 
@@ -119,6 +128,9 @@ class Abi {
     windowsArm64,
     windowsIA32,
     windowsX64,
+    ohosArm,
+    ohosArm64,
+    ohosX64,
   ];
 
   /// The ABI the Dart VM is currently running on.
@@ -146,6 +158,9 @@ class Abi {
   static const _androidIA32 = Abi._(_Architecture.ia32, _OS.android);
   static const _androidX64 = Abi._(_Architecture.x64, _OS.android);
   static const _androidRiscv64 = Abi._(_Architecture.riscv64, _OS.android);
+  static const _ohosArm = Abi._(_Architecture.arm, _OS.ohos);
+  static const _ohosArm64 = Abi._(_Architecture.arm64, _OS.ohos);
+  static const _ohosX64 = Abi._(_Architecture.x64, _OS.ohos);
   static const _fuchsiaArm64 = Abi._(_Architecture.arm64, _OS.fuchsia);
   static const _fuchsiaX64 = Abi._(_Architecture.x64, _OS.fuchsia);
   static const _fuchsiaRiscv64 = Abi._(_Architecture.riscv64, _OS.fuchsia);
@@ -171,4 +186,12 @@ class Abi {
 enum _Architecture { arm, arm64, arm64e, ia32, x64, riscv32, riscv64 }
 
 /// The operating systems the Dart VM runs on.
-enum _OS { android, fuchsia, ios, linux, macos, windows }
+enum _OS {
+  android,
+  ohos,
+  fuchsia,
+  ios,
+  linux,
+  macos,
+  windows,
+}

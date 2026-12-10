@@ -269,7 +269,6 @@ class ListeningSocketRegistry {
                              namespc, addr.un.sun_path) == File::kIdentical) {
         return current;
       }
-
       current = current->next;
     }
     return nullptr;

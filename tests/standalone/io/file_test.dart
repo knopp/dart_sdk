@@ -1430,6 +1430,10 @@ class FileTest {
   }
 
   static void testFileDateTimeMicrosecondPrecision() {
+    if (Platform.isOhos) {
+      // Requires python3 on target.
+      return;
+    }
     // We don't know the timestamp resolution of the filesystem the test is
     // being run on (e.g. exFAT has 2 second resolution).
     // Therefore we compare against timestamps set and read by python os.utime

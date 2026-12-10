@@ -13,6 +13,10 @@
 #include "vm/memory_region.h"
 #include "vm/thread_state.h"
 
+#if defined(DART_HOST_OS_OHOS)
+#include "vm/platform_ohos_restrace.h"
+#endif
+
 namespace dart {
 
 // Zones support very fast allocation of small chunks of memory. The
@@ -328,6 +332,12 @@ inline ElementType* Zone::Realloc(ElementType* old_data,
       if (new_end <= limit_) {
         position_ = Utils::RoundUp(new_end, kAlignment);
         size_ += static_cast<intptr_t>(new_len - old_len);
+#if defined(DART_HOST_OS_OHOS)
+        intptr_t old_size = Utils::RoundUp(old_len * kElementSize, kAlignment);
+        intptr_t new_size = Utils::RoundUp(new_len * kElementSize, kAlignment);
+        OH_RESTRACE_FREE_REGION(reinterpret_cast<void*>(old_data), old_size);
+        OH_RESTRACE(reinterpret_cast<void*>(old_data), new_size);
+#endif
         return old_data;
       }
     }

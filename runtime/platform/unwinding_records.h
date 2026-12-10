@@ -25,7 +25,7 @@ class UnwindingRecordsPlatform : public AllStatic {
 };
 
 #if defined(DART_HOST_OS_WINDOWS) && defined(ARCH_IS_64_BIT) &&                \
-    (!defined(DART_PRECOMPILER) || defined(TESTING))
+    (!defined(DART_PRECOMPILER) || defined(TESTING)) && !defined(DART_TARGET_OS_OHOS)
 #define NEED_WINDOWS_UNWINDING_RECORDS 1
 // Guard for code and definitions that are used when the 64-bit Windows runtime
 // may make calls to the Windows APIs using the unwinding records information.
@@ -163,6 +163,13 @@ struct UNWIND_INFO {
   uint32_t EpilogCount : 5;
   uint32_t CodeWords : 5;
 };
+
+#if !defined(DART_HOST_OS_WINDOWS)//x64 windows下也存在此此结构体定义 || !defined(HOST_ARCH_ARM64)
+typedef struct _RUNTIME_FUNCTION {
+  ULONG BeginAddress;
+  ULONG UnwindData;
+} RUNTIME_FUNCTION, *PRUNTIME_FUNCTION;
+#endif
 
 /**
  * Base on below doc, unwind record has 18 bits (unsigned) to encode function

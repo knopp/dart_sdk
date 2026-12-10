@@ -25,12 +25,17 @@ test() {
   Expect.isTrue(Platform.numberOfProcessors > 0);
   var os = Platform.operatingSystem;
   Expect.isTrue(
-    os == "android" || os == "linux" || os == "macos" || os == "windows",
+    os == "android" ||
+        os == "linux" ||
+        os == "macos" ||
+        os == "windows" ||
+        os == "ohos",
   );
   Expect.equals(Platform.isLinux, Platform.operatingSystem == "linux");
   Expect.equals(Platform.isMacOS, Platform.operatingSystem == "macos");
   Expect.equals(Platform.isWindows, Platform.operatingSystem == "windows");
   Expect.equals(Platform.isAndroid, Platform.operatingSystem == "android");
+  Expect.equals(Platform.isOhos, Platform.operatingSystem == "ohos");
   if (Platform.isWindows) {
     Expect.equals("\r\n", Platform.lineTerminator, "windows lineTerminator");
     Expect.equals("\\", Platform.pathSeparator, "$os path-seperator");

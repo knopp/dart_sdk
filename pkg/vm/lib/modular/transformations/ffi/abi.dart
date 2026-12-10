@@ -25,7 +25,15 @@ extension on _Architecture {
 }
 
 /// The operating systems the Dart VM runs on.
-enum _OS { android, fuchsia, ios, linux, macos, windows }
+enum _OS {
+  android,
+  ohos,
+  fuchsia,
+  ios,
+  linux,
+  macos,
+  windows,
+}
 
 /// An application binary interface (ABI).
 ///
@@ -52,6 +60,15 @@ class Abi {
 
   /// The application binary interface for Android on 64-bit RISC-V.
   static const androidRiscv64 = _androidRiscv64;
+
+  /// The application binary interface for Ohos on the Arm architecture.
+  static const ohosArm = _ohosArm;
+
+  /// The application binary interface for Ohos on the Arm64 architecture.
+  static const ohosArm64 = _ohosArm64;
+
+  /// The application binary interface for Ohos on the X64 architecture.
+  static const ohosX64 = _ohosX64;
 
   /// The application binary interface for Fuchsia on the Arm64 architecture.
   static const fuchsiaArm64 = _fuchsiaArm64;
@@ -146,6 +163,9 @@ class Abi {
     windowsArm64,
     windowsIA32,
     windowsX64,
+    ohosArm,
+    ohosArm64,
+    ohosX64,
   ];
 
   /// A string representation of this ABI.
@@ -173,6 +193,9 @@ class Abi {
   static const _androidIA32 = Abi._(_Architecture.ia32, _OS.android);
   static const _androidX64 = Abi._(_Architecture.x64, _OS.android);
   static const _androidRiscv64 = Abi._(_Architecture.riscv64, _OS.android);
+  static const _ohosArm = Abi._(_Architecture.arm, _OS.ohos);
+  static const _ohosArm64 = Abi._(_Architecture.arm64, _OS.ohos);
+  static const _ohosX64 = Abi._(_Architecture.x64, _OS.ohos);
   static const _fuchsiaArm64 = Abi._(_Architecture.arm64, _OS.fuchsia);
   static const _fuchsiaX64 = Abi._(_Architecture.x64, _OS.fuchsia);
   static const _fuchsiaRiscv64 = Abi._(_Architecture.riscv64, _OS.fuchsia);
@@ -201,6 +224,9 @@ const Map<Abi, String> abiNames = {
   Abi.androidIA32: 'androidIA32',
   Abi.androidX64: 'androidX64',
   Abi.androidRiscv64: 'androidRiscv64',
+  Abi.ohosArm: 'ohosArm',
+  Abi.ohosArm64: 'ohosArm64',
+  Abi.ohosX64: 'ohosX64',
   Abi.fuchsiaArm64: 'fuchsiaArm64',
   Abi.fuchsiaX64: 'fuchsiaX64',
   Abi.fuchsiaRiscv64: 'fuchsiaRiscv64',
@@ -245,6 +271,8 @@ final Map<Abi, int> wordSize = Map.unmodifiable({
 const Map<Abi, Map<NativeType, int>> nonSizeAlignment = {
   // _wordSize64
   Abi.androidArm64: _wordSize64,
+  Abi.ohosArm64: _wordSize64,
+  Abi.ohosX64: _wordSize64,
   Abi.androidX64: _wordSize64,
   Abi.androidRiscv64: _wordSize64,
   Abi.fuchsiaArm64: _wordSize64,
@@ -267,6 +295,7 @@ const Map<Abi, Map<NativeType, int>> nonSizeAlignment = {
   Abi.linuxIA32: _wordSize32Align32,
   // _wordSize32Align64
   Abi.androidArm: _wordSize32Align64,
+  Abi.ohosArm: _wordSize32Align64,
   Abi.linuxArm: _wordSize32Align64,
   Abi.linuxRiscv32: _wordSize32Align64,
   Abi.windowsIA32: _wordSize32Align64,
