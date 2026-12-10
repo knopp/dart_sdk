@@ -24,6 +24,7 @@
 #include <sys/prctl.h>
 
 #include "platform/memory_sanitizer.h"
+#include "platform/signal_blocker.h"
 #include "platform/utils.h"
 #include "vm/code_comments.h"
 #include "vm/code_observers.h"
@@ -544,6 +545,26 @@ uintptr_t OS::CurrentRSS() {
   return current_rss_pages * getpagesize();
 }
 
+bool OS::SafeReadMemory(void* address,
+                        uint8_t* buffer,
+                        size_t size_in_bytes,
+                        const char** error) {
+  ThreadSignalBlocker tsb(SIGPROF);
+  int fd = TEMP_FAILURE_RETRY_NO_SIGNAL_BLOCKER(
+      open("/proc/self/mem", O_RDONLY | O_CLOEXEC));
+  if (fd < 0) {
+    *error = strerror(errno);
+    return false;
+  }
+  ssize_t bytes_read = TEMP_FAILURE_RETRY_NO_SIGNAL_BLOCKER(
+      pread64(fd, buffer, size_in_bytes, reinterpret_cast<off64_t>(address)));
+  if (bytes_read == -1) {
+    *error = strerror(errno);
+  }
+  close(fd);
+  return bytes_read == static_cast<ssize_t>(size_in_bytes);
+}
+
 void OS::Sleep(int64_t millis) {
   int64_t micros = millis * kMicrosecondsPerMillisecond;
   SleepMicros(micros);
@@ -574,7 +595,7 @@ void OS::DebugBreak() {
   __builtin_trap();
 }
 
-void OS::NotifyBeforeGC() {} 
+void OS::NotifyBeforeGC() {}
 
 void OS::NotifyAfterGC() {}
 
@@ -586,8 +607,11 @@ DART_NOINLINE uintptr_t OS::GetProgramCounter() {
 void OS::Print(const char* format, ...) {
   va_list args;
   va_start(args, format);
-  ((void)OH_LOG_Print(LOG_APP, LOG_INFO, 0x0000, "DartVM", format, args));
+  char* buffer = VSCreate(nullptr, format, args);
   va_end(args);
+  ((void)OH_LOG_Print(LOG_APP, LOG_INFO, 0x0000, "DartVM", "%{public}s",
+                      buffer));
+  free(buffer);
 }
 
 void OS::VFPrint(FILE* stream, const char* format, va_list args) {
@@ -666,8 +690,11 @@ void OS::RegisterCodeObservers() {
 void OS::PrintErr(const char* format, ...) {
   va_list args;
   va_start(args, format);
-  ((void)OH_LOG_Print(LOG_APP, LOG_ERROR, 0x0000, "DartVM", format, args));
+  char* buffer = VSCreate(nullptr, format, args);
   va_end(args);
+  ((void)OH_LOG_Print(LOG_APP, LOG_ERROR, 0x0000, "DartVM", "%{public}s",
+                      buffer));
+  free(buffer);
 }
 
 void OS::Init() {}
@@ -688,9 +715,10 @@ void OS::Exit(int code) {
 OS::BuildId OS::GetAppBuildId(const uint8_t* snapshot_instructions) {
   // First return the build ID information from the instructions image if
   // available.
-  const Image instructions_image(snapshot_instructions);
-  if (auto* const image_build_id = instructions_image.build_id()) {
-    return {instructions_image.build_id_length(), image_build_id};
+  const TextImage instructions_image(snapshot_instructions);
+  const auto build_id = instructions_image.build_id();
+  if (build_id.data != nullptr) {
+    return build_id;
   }
   Dl_info snapshot_info;
   if (dladdr(snapshot_instructions, &snapshot_info) == 0) {

@@ -153,9 +153,9 @@ VM_UNIT_TEST_CASE(DuplicateRXVirtualMemory) {
   EXPECT_NE(nullptr, vm);
 
   const bool is_executable = false;
-  VirtualMemory* vm2 = VirtualMemory::AllocateAligned(
-      vm->size(), kPageSize, is_executable,
-      /*is_compressed=*/false, "FfiCallbackMetadata::TrampolinePage");
+  VirtualMemory* vm2 =
+      VirtualMemory::AllocateAligned(vm->size(), Page::kPageSize, is_executable,
+                                     "FfiCallbackMetadata::TrampolinePage");
   bool ok = vm->DuplicateRX(vm2);
   EXPECT_EQ(true, ok);
 
