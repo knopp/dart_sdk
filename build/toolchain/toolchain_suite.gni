@@ -14,6 +14,9 @@ if (is_win) {
 if (is_fuchsia) {
   import("//build/toolchain/fuchsia/fuchsia_toolchain.gni")
 }
+if (is_ohos) {
+  import("//build/toolchain/ohos/ohos_toolchain.gni")
+}
 
 _all_toolchains = [
   # default toolchain.
