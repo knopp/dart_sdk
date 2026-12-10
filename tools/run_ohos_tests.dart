@@ -8,8 +8,7 @@
 ///
 /// When Oniro QEMU is launched with `--shared-dir <DART_SDK_ROOT>` (mounted at
 /// /mnt/host), this script executes binaries directly from /mnt/host with
-/// cwd=/mnt/host (only pushing libc++_shared.so). Otherwise it pushes binaries
-/// to /data/local/tmp/dart_tests.
+/// cwd=/mnt/host. Otherwise it pushes binaries to /data/local/tmp/dart_tests.
 ///
 /// Examples:
 ///   dart tools/run_ohos_tests.dart --target=127.0.0.1:55556 --ci
@@ -23,8 +22,6 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 
-const _devEcoNdkMac =
-    '/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/native';
 const _devEcoHdcMac =
     '/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains/hdc';
 const _remoteDir = '/data/local/tmp/dart_tests';
@@ -61,20 +58,9 @@ ArgParser _buildParser() => ArgParser()
     help: 'Build dir relative to SDK root.',
   )
   ..addOption(
-    'arch',
-    abbr: 'a',
-    defaultsTo: 'arm64',
-    allowed: ['arm64', 'arm64c', 'x64', 'x64c', 'arm'],
-    help: 'Target arch for libc++_shared.so.',
-  )
-  ..addOption(
     'target',
     abbr: 't',
     help: 'Specific hdc target (e.g. 127.0.0.1:55556; auto-connects if host:port).',
-  )
-  ..addOption(
-    'ndk',
-    help: 'OpenHarmony native NDK path (overrides OHOS_NDK_HOME).',
   )
   ..addOption(
     'hdc',
@@ -83,7 +69,7 @@ ArgParser _buildParser() => ArgParser()
   ..addFlag(
     'push',
     defaultsTo: true,
-    help: 'Push libc++_shared.so (and binaries when not using --shared-dir).',
+    help: 'Push binaries to device when not using --shared-dir.',
   )
   ..addFlag(
     'stripped',
@@ -146,22 +132,6 @@ String _findHdc(String explicit) {
     'Error: hdc not found. Set HDC=/path/to/hdc, pass --hdc, or install DevEco Studio.',
   );
   exit(1);
-}
-
-String _tripleForArch(String arch) {
-  switch (arch) {
-    case 'arm64':
-    case 'arm64c':
-      return 'aarch64-linux-ohos';
-    case 'x64':
-    case 'x64c':
-      return 'x86_64-linux-ohos';
-    case 'arm':
-      return 'arm-linux-ohos';
-    default:
-      stderr.writeln("Error: unsupported arch '$arch'");
-      exit(1);
-  }
 }
 
 class _Hdc {
@@ -387,9 +357,7 @@ Future<void> main(List<String> arguments) async {
   final sdkRoot = File(scriptFile).parent.parent.path;
 
   final buildRel = args.option('build-dir')!;
-  final arch = args.option('arch')!;
   var target = args.option('target') ?? '';
-  var ohosNdk = args.option('ndk') ?? Platform.environment['OHOS_NDK_HOME'] ?? '';
   final hdcBin = _findHdc(args.option('hdc') ?? Platform.environment['HDC'] ?? '');
   final doPush = args.flag('push');
   final useStripped = args.flag('stripped');
@@ -401,10 +369,6 @@ Future<void> main(List<String> arguments) async {
   final filter = args.option('filter') ?? '';
   final tests = List<String>.from(args.rest);
 
-  if (ohosNdk.isEmpty && Platform.isMacOS && Directory(_devEcoNdkMac).existsSync()) {
-    ohosNdk = _devEcoNdkMac;
-  }
-  final triple = _tripleForArch(arch);
   final buildDir = '$sdkRoot/$buildRel';
 
   List<String> listTargets() {
@@ -449,50 +413,42 @@ Future<void> main(List<String> arguments) async {
     stdout.writeln('==> Using QEMU shared SDK root at /mnt/host');
   }
 
-  if (doPush) {
-    final libcxx = '$ohosNdk/llvm/lib/$triple/libc++_shared.so';
-    if (!File(libcxx).existsSync()) {
-      stderr.writeln("Error: libc++_shared.so not found at '$libcxx'");
-      exit(1);
+  hdc.shell('mkdir -p $_remoteDir');
+  if (doPush && !useSharedHost) {
+    stdout.writeln('==> Pushing binaries to $_remoteDir...');
+    hdc.send('$sdkRoot/$binSubdirRel/run_vm_tests', '$_remoteDir/run_vm_tests');
+    hdc.send('$sdkRoot/$binSubdirRel/dart', '$_remoteDir/dart');
+    if (File('$sdkRoot/$binSubdirRel/dartvm').existsSync()) {
+      hdc.send('$sdkRoot/$binSubdirRel/dartvm', '$_remoteDir/dartvm');
     }
-    hdc.shell('mkdir -p $_remoteDir');
-    hdc.send(libcxx, '$_remoteDir/libc++_shared.so');
-    if (!useSharedHost) {
-      stdout.writeln('==> Pushing binaries to $_remoteDir...');
-      hdc.send('$sdkRoot/$binSubdirRel/run_vm_tests', '$_remoteDir/run_vm_tests');
-      hdc.send('$sdkRoot/$binSubdirRel/dart', '$_remoteDir/dart');
-      if (File('$sdkRoot/$binSubdirRel/dartvm').existsSync()) {
-        hdc.send('$sdkRoot/$binSubdirRel/dartvm', '$_remoteDir/dartvm');
-      }
-      if (File('$sdkRoot/$binSubdirRel/dartaotruntime').existsSync()) {
-        hdc.send('$sdkRoot/$binSubdirRel/dartaotruntime', '$_remoteDir/dartaotruntime');
-      }
-      for (final asset in [
-        'kernel-service.dart.snapshot',
-        'vm_platform.dill',
-        'dart_runtime_service_vm.dart.snapshot',
-      ]) {
-        if (File('$buildDir/$asset').existsSync()) {
-          hdc.send('$buildDir/$asset', '$_remoteDir/$asset');
-        }
-      }
-      // Fixture files opened relative to cwd by runtime/bin/file_test.cc.
-      for (final rel in [
-        'runtime/bin/file_test.cc',
-        'runtime/tests/vm/data/fixed_length_file',
-      ]) {
-        if (File('$sdkRoot/$rel').existsSync()) {
-          final remoteFile = '$_remoteDir/$rel';
-          final remoteParent = File(remoteFile).parent.path;
-          hdc.shell('mkdir -p $remoteParent');
-          hdc.send('$sdkRoot/$rel', remoteFile);
-        }
-      }
-      hdc.shell(
-        'chmod +x $_remoteDir/run_vm_tests $_remoteDir/dart $_remoteDir/dartvm $_remoteDir/dartaotruntime 2>/dev/null || '
-        'chmod +x $_remoteDir/run_vm_tests $_remoteDir/dart',
-      );
+    if (File('$sdkRoot/$binSubdirRel/dartaotruntime').existsSync()) {
+      hdc.send('$sdkRoot/$binSubdirRel/dartaotruntime', '$_remoteDir/dartaotruntime');
     }
+    for (final asset in [
+      'kernel-service.dart.snapshot',
+      'vm_platform.dill',
+      'dart_runtime_service_vm.dart.snapshot',
+    ]) {
+      if (File('$buildDir/$asset').existsSync()) {
+        hdc.send('$buildDir/$asset', '$_remoteDir/$asset');
+      }
+    }
+    // Fixture files opened relative to cwd by runtime/bin/file_test.cc.
+    for (final rel in [
+      'runtime/bin/file_test.cc',
+      'runtime/tests/vm/data/fixed_length_file',
+    ]) {
+      if (File('$sdkRoot/$rel').existsSync()) {
+        final remoteFile = '$_remoteDir/$rel';
+        final remoteParent = File(remoteFile).parent.path;
+        hdc.shell('mkdir -p $remoteParent');
+        hdc.send('$sdkRoot/$rel', remoteFile);
+      }
+    }
+    hdc.shell(
+      'chmod +x $_remoteDir/run_vm_tests $_remoteDir/dart $_remoteDir/dartvm $_remoteDir/dartaotruntime 2>/dev/null || '
+      'chmod +x $_remoteDir/run_vm_tests $_remoteDir/dart',
+    );
   }
 
   List<String> listPassTests() {
