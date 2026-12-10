@@ -278,7 +278,7 @@ if (current_os == "win") {
 
 use_flutter_cxx =
     is_clang && (((is_asan || is_ubsan) && is_mac) || is_msan || is_tsan ||
-                 is_ios || is_android || current_cpu == "arm64e")
+                 is_ios || is_android || is_ohos || current_cpu == "arm64e")
 
 using_sanitizer = !is_win && (is_asan || is_hwasan || is_lsan || is_msan ||
                               is_tsan || is_ubsan)

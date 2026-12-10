@@ -8,19 +8,12 @@ import("//build/config/sysroot.gni")
 config("sdk") {
   if (sysroot != "") {
     cflags = [ "--sysroot=" + sysroot ]
-    cflags_cc = [
-      "-nostdinc++",
-      "-isystem",
-      rebase_path("${ohos_llvm_dir}/include/libcxx-ohos/include/c++/v1",
-                  root_build_dir),
-    ]
     ldflags = [
       "--sysroot=" + sysroot,
       "-resource-dir=" + rebase_path(ohos_resource_dir, root_build_dir),
       "-L" + rebase_path("${ohos_llvm_dir}/lib/${ohos_target_triple}",
                          root_build_dir),
       "-fuse-ld=lld",
-      "-stdlib=libc++",
       "-rtlib=compiler-rt",
       "--unwindlib=libunwind",
     ]
