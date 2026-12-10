@@ -6,19 +6,20 @@
 #if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) ||            \
     defined(DART_HOST_OS_MACOS) || defined(DART_HOST_OS_OHOS)
 
-#include "vm/virtual_memory.h"
 #include "vm/os_thread.h"
 #include "vm/stub_code.h"
+#include "vm/virtual_memory.h"
 
-#include <errno.h>
 #include <dlfcn.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) ||            \
+    defined(DART_HOST_OS_OHOS)
 #include <sys/prctl.h>
 #include <sys/sysinfo.h>
 #endif
@@ -184,7 +185,8 @@ size_t VirtualMemory::QueryPageSize() {
   return page_size;
 }
 
-#if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID)
+#if defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID) ||            \
+    defined(DART_HOST_OS_OHOS)
 static size_t CGroupLimit() {
   size_t limit = SIZE_MAX;
 
@@ -238,7 +240,8 @@ size_t VirtualMemory::QueryJobMemoryLimit() {
     return memsize;
   }
   return SIZE_MAX;
-#elif defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID)
+#elif defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_ANDROID) ||          \
+    defined(DART_HOST_OS_OHOS)
   size_t limit = SIZE_MAX;
 
   struct sysinfo info;
@@ -437,15 +440,9 @@ class ScopedExcBadAccessHandler {
   // inside, so we split it into two chunks each ending with a corresponding
   // variadic array.
 #define TRAILING_ARRAY(Type, name, count, max_count)                           \
-  Type* name() {                                                               \
-    return reinterpret_cast<Type*>(this + 1);                                  \
-  }                                                                            \
-  bool IsValid() const {                                                       \
-    return count <= max_count;                                                 \
-  }                                                                            \
-  mach_msg_size_t Size() const {                                               \
-    return sizeof(*this) + sizeof(Type) * count;                               \
-  }
+  Type* name() { return reinterpret_cast<Type*>(this + 1); }                   \
+  bool IsValid() const { return count <= max_count; }                          \
+  mach_msg_size_t Size() const { return sizeof(*this) + sizeof(Type) * count; }
 
   // A helper method for parsing a message which contains variadic arrays
   // inside. Such message is split into separate chunks each ending with
@@ -728,7 +725,7 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
     MutexLocker ml(&prctl_lock_);
     prctl(PRCTL_SET_JITFORT, 0, 0);
   }
-#endif // defined(DART_HOST_OS_OHOS)
+#endif  // defined(DART_HOST_OS_OHOS)
 
   void* address =
       GenericMapAligned(hint, prot, size, alignment, allocated_size, map_flags);
@@ -737,7 +734,7 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   if (prot & PROT_EXEC) {
     prctl(PRCTL_SET_JITFORT, 0, 1);
   }
-#endif // defined(DART_HOST_OS_OHOS)
+#endif  // defined(DART_HOST_OS_OHOS)
 
 #if defined(DART_HOST_OS_LINUX)
   // On WSL 1 trying to allocate memory close to the binary by supplying a hint
@@ -784,7 +781,8 @@ VirtualMemory* VirtualMemory::AllocateAligned(intptr_t size,
   }
 #endif  // defined(DART_ENABLE_RX_WORKAROUNDS)
 
-#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) || defined(DART_HOST_OS_OHOS)
+#if defined(DART_HOST_OS_ANDROID) || defined(DART_HOST_OS_LINUX) ||            \
+    defined(DART_HOST_OS_OHOS)
   // PR_SET_VMA was only added to mainline Linux in 5.17, and some versions of
   // the Android NDK have incorrect headers, so we manually define it if absent.
 #if !defined(PR_SET_VMA)
@@ -1061,7 +1059,7 @@ bool VirtualMemory::DuplicateRX(VirtualMemory* target) {
       const ElfW(Phdr)* phdrs =
           reinterpret_cast<const ElfW(Phdr)*>(dso_base + ehdr->e_phoff);
       for (int i = 0; i < ehdr->e_phnum; ++i) {
-        const ElfW(Phdr)& phdr = phdrs[i];
+        const ElfW(Phdr) & phdr = phdrs[i];
         if (phdr.p_type == PT_LOAD && rel_vaddr >= phdr.p_vaddr &&
             rel_vaddr < phdr.p_vaddr + phdr.p_filesz) {
           file_offset =
