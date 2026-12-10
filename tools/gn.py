@@ -240,6 +240,11 @@ def ToGnArgs(args, mode, arch, target_os, sanitizer, verify_sdk_hash,
             gn_args['arm_float_abi'] = floatabi
             gn_args['arm_use_neon'] = True
 
+    if gn_args['target_os'] == 'ohos':
+        ohos_ndk = os.environ.get('OHOS_NDK_HOME')
+        if ohos_ndk:
+            gn_args['ohos_ndk_root'] = ohos_ndk
+
     gn_args['is_debug'] = mode == 'debug'
     gn_args['is_release'] = mode == 'release'
     gn_args['is_product'] = mode == 'product'
@@ -355,7 +360,7 @@ def ProcessOptions(args):
     for os_name in oses:
         if not os_name in [
                 'android', 'freebsd', 'linux', 'macos', 'win32', 'fuchsia',
-                'ios', 'ios_simulator', 'watchos', 'watchos_simulator'
+                'ios', 'ios_simulator', 'watchos', 'watchos_simulator', 'ohos'
         ]:
             print("Unknown os %s" % os_name)
             return False
@@ -374,6 +379,25 @@ def ProcessOptions(args):
                     'x64c',
                     'arm64c',
                     'riscv64',
+            ]:
+                print(
+                    "Cross-compilation to %s is not supported for architecture %s."
+                    % (os_name, arch))
+                return False
+        elif os_name == 'ohos':
+            if not HOST_OS in ['linux', 'macos']:
+                print(
+                    "Cross-compilation to %s is not supported on host os %s." %
+                    (os_name, HOST_OS))
+                return False
+            if not arch in [
+                    'ia32',
+                    'x64',
+                    'arm',
+                    'arm_x64',
+                    'arm64',
+                    'x64c',
+                    'arm64c',
             ]:
                 print(
                     "Cross-compilation to %s is not supported for architecture %s."
