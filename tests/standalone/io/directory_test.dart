@@ -474,7 +474,7 @@ class DirectoryTest {
   static void testCreateTemp() {
     Directory base = new Directory('/tmp');
     String template = 'dart_temp_dir';
-    if (base.existsSync()) {
+    if (!Platform.isOhos && base.existsSync()) {
       asyncStart();
       Future.wait([base.createTemp(template), base.createTemp(template)])
           .then((tempDirs) {
