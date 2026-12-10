@@ -12,7 +12,6 @@
 #include <limits>
 #include <tuple>
 #include <utility>
-#include "platform/atomic_ref.h"
 
 #include "include/dart_api.h"
 #include "platform/assert.h"
@@ -867,7 +866,7 @@ class KNOWN_VTABLE_DISCRIMINATOR Object {
 
   template <typename FieldType, std::memory_order order>
   FieldType LoadNonPointer(const FieldType* addr) const {
-    return DART_ATOMIC_REF<FieldType>(*const_cast<FieldType*>(addr))
+    return std::atomic_ref<FieldType>(*const_cast<FieldType*>(addr))
         .load(order);
   }
 
@@ -889,7 +888,7 @@ class KNOWN_VTABLE_DISCRIMINATOR Object {
   void StoreNonPointer(const FieldType* addr, ValueType value) const {
     // Can't use Contains, as it uses tags_, which is set through this method.
     ASSERT(reinterpret_cast<uword>(addr) >= UntaggedObject::ToAddr(ptr()));
-    DART_ATOMIC_REF<FieldType>(*const_cast<FieldType*>(addr))
+    std::atomic_ref<FieldType>(*const_cast<FieldType*>(addr))
         .store(value, order);
   }
 

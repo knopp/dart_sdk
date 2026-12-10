@@ -3,7 +3,6 @@
 // BSD-style license that can be found in the LICENSE file.
 
 #include "vm/heap/scavenger.h"
-#include "platform/atomic_ref.h"
 
 #include "platform/assert.h"
 #include "platform/leak_sanitizer.h"
@@ -118,13 +117,13 @@ static void objcpy(void* dst, const void* src, size_t size) {
 
 DART_FORCE_INLINE
 static uword ReadHeaderRelaxed(ObjectPtr obj) {
-  return DART_ATOMIC_REF(*reinterpret_cast<uword*>(UntaggedObject::ToAddr(obj)))
+  return std::atomic_ref(*reinterpret_cast<uword*>(UntaggedObject::ToAddr(obj)))
       .load(std::memory_order_relaxed);
 }
 
 DART_FORCE_INLINE
 static void WriteHeaderRelaxed(ObjectPtr obj, uword header) {
-  DART_ATOMIC_REF(*reinterpret_cast<uword*>(UntaggedObject::ToAddr(obj)))
+  std::atomic_ref(*reinterpret_cast<uword*>(UntaggedObject::ToAddr(obj)))
       .store(header, std::memory_order_relaxed);
 }
 
@@ -558,7 +557,7 @@ class ScavengerVisitor final : public ObjectPointerVisitor,
   bool InstallForwardingPointer(uword addr,
                                 uword* old_header,
                                 uword new_header) {
-    return DART_ATOMIC_REF(*reinterpret_cast<uword*>(addr))
+    return std::atomic_ref(*reinterpret_cast<uword*>(addr))
         .compare_exchange_strong(*old_header, new_header,
                                  std::memory_order_relaxed);
   }

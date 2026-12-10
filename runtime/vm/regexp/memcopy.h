@@ -6,7 +6,6 @@
 #define V8_BASE_MEMCOPY_H_
 
 #include <stdlib.h>
-#include "platform/atomic_ref.h"
 
 #include <atomic>
 
@@ -61,7 +60,7 @@ inline void Relaxed_Memset(T* destination, T value, size_t count)
   requires std::is_integral_v<T>
 {
   for (size_t i = 0; i < count; i++) {
-    DART_ATOMIC_REF<T>(destination[i]).store(value, std::memory_order_relaxed);
+    std::atomic_ref<T>(destination[i]).store(value, std::memory_order_relaxed);
   }
 }
 

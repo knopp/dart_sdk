@@ -3,7 +3,6 @@
 // BSD-style license that can be found in the LICENSE file.
 
 #include "include/dart_api.h"
-#include "platform/atomic_ref.h"
 
 #include "platform/assert.h"
 
@@ -127,7 +126,7 @@ class InterruptChecker : public ThreadPool::Task {
       // Busy wait for interrupts.
       uword limit = 0;
       do {
-        limit = DART_ATOMIC_REF(
+        limit = std::atomic_ref(
                     *reinterpret_cast<uword*>(thread_->stack_limit_address()))
                     .load(std::memory_order_relaxed);
       } while (

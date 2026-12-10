@@ -7,7 +7,6 @@
 
 #include "platform/assert.h"
 #include "platform/atomic.h"
-#include "platform/atomic_ref.h"
 
 #include "vm/bitfield.h"
 #include "vm/class_id.h"
@@ -64,8 +63,8 @@ class FieldTable {
     ASSERT(IsValidIndex(index));
     if (concurrent_use) {
       ObjectPtr* table =
-          DART_ATOMIC_REF(table_).load(std::memory_order::acquire);
-      return DART_ATOMIC_REF(table[index]).load(std::memory_order_acquire);
+          std::atomic_ref(table_).load(std::memory_order::acquire);
+      return std::atomic_ref(table[index]).load(std::memory_order_acquire);
     } else {
       // There is no concurrent access expected for this field, so we avoid
       // using atomics. This will allow us to detect via TSAN if there are
